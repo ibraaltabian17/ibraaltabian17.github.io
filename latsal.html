@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workbook Latihan UTBK — JSON &amp; Evaluasi Gemini</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            paper: '#FAF9F6',
+            surface: '#FFFFFF',
+            ink: '#18181B',
+            muted: '#6B6963',
+            line: '#E4E2DD',
+            accent: '#1E40AF',
+            ok: '#15803D',
+            err: '#B91C1C',
+            warn: '#B45309',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- KaTeX -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    crossorigin="anonymous"
+  ></script>
+
+  <!-- Marked.js for clean Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #18181B;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .katex-display {
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    /* Editorial prose styling for Markdown content (hints, steps, Tanya AI, evaluation) */
+    .wb-prose p {
+      margin-bottom: 0.55rem;
+      line-height: 1.65;
+    }
+    .wb-prose p:last-child {
+      margin-bottom: 0;
+    }
+    .wb-prose h2,
+    .wb-prose h3 {
+      font-weight: 600;
+      color: #18181B;
+      margin-top: 1.15rem;
+      margin-bottom: 0.45rem;
+    }
+    .wb-prose h2 { font-size: 0.95rem; }
+    .wb-prose h3 { font-size: 0.875rem; }
+    .wb-prose h2:first-child,
+    .wb-prose h3:first-child { margin-top: 0; }
+    .wb-prose ul,
+    .wb-prose ol {
+      margin: 0.4rem 0 0.75rem 1.25rem;
+      line-height: 1.65;
+    }
+    .wb-prose ul { list-style-type: disc; }
+    .wb-prose ol { list-style-type: decimal; }
+    .wb-prose li { margin-bottom: 0.3rem; }
+    .wb-prose strong {
+      font-weight: 600;
+      color: #18181B;
+    }
+    .wb-prose code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82em;
+      background: #FAF9F6;
+      border: 1px solid #E4E2DD;
+      padding: 0.08rem 0.3rem;
+      border-radius: 4px;
+    }
+    /* Inline markdown inside single-line options */
+    .wb-inline p {
+      display: inline;
+      margin: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#1E40AF]/15 selection:text-[#1E40AF]">
+
+  <!-- Non-blocking inline toast notification -->
+  <div id="toastBar" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[680px] hidden">
+    <div id="toastInner" class="bg-surface border border-line rounded-md px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3">
+      <span id="toastText"></span>
+      <button id="btnCloseToast" type="button" class="text-muted hover:text-ink font-mono text-xs cursor-pointer" aria-label="Tutup">✕</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- STAGE 1: SETUP (Linear 3-Step Onboarding)                               -->
+  <!-- ======================================================================= -->
+  <main id="stageSetup" class="max-w-[680px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6">
+    <!-- Header -->
+    <header class="space-y-1.5">
+      <div class="text-[11px] font-mono uppercase tracking-widest text-muted">Workbook UTBK · PK / PM</div>
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">Persiapan Latihan Soal</h1>
+      <p class="text-sm text-muted leading-relaxed">
+        Salin prompt ke Google AI Studio, muat hasil JSON-nya di sini, lalu kerjakan dengan petunjuk bertahap, Tanya AI, dan evaluasi otomatis.
+      </p>
+    </header>
+
+    <!-- Saved Session Recovery Banner (Shown if an active session exists in localStorage) -->
+    <section id="savedSessionBanner" class="hidden bg-surface border border-accent/40 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="text-xs font-mono uppercase tracking-wider text-accent font-medium">Sesi Tersimpan Ditemukan</div>
+        <div id="savedSessionDesc" class="text-xs sm:text-sm text-ink"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="btnResumeSession"
+          type="button"
+          class="px-3.5 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] text-white text-xs font-medium transition-colors cursor-pointer"
+        >
+          Lanjutkan Sesi
+        </button>
+        <button
+          id="btnResetFromBanner"
+          type="button"
+          class="px-3 py-2 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-err transition-colors cursor-pointer"
+        >
+          Reset Sesi
+        </button>
+      </div>
+    </section>
+
+    <!-- Langkah 1: Salin Prompt untuk Google AI Studio -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-ink">Langkah 1: Salin Prompt untuk Google AI Studio</h2>
+          <p class="text-xs text-muted mt-0.5 leading-relaxed">
+            Prompt ini mewajibkan AI Studio membuat soal murni hitungan/logika sesuai materimu, lengkap dengan petunjuk &amp; pembahasan memakai <strong>tebal</strong> dan <strong>(tanda kurung penjelas)</strong>.
+          </p>
+        </div>
+        <button
+          id="btnCopySetupPrompt"
+          type="button"
+          class="px-3.5 py-2 rounded-md border border-line bg-paper hover:bg-surface text-xs font-medium text-ink transition-colors cursor-pointer shrink-0"
+        >
+          Salin Prompt
+        </button>
+      </div>
+
+      <details>
+        <summary class="text-xs font-mono text-accent cursor-pointer select-none">Lihat isi prompt &amp; skema JSON</summary>
+        <pre id="setupPromptPreview" class="mt-3 rounded-md border border-line bg-paper p-3.5 font-mono text-[11px] leading-relaxed text-ink overflow-x-auto whitespace-pre-wrap max-h-64 overflow-y-auto"></pre>
+      </details>
+    </section>
+
+    <!-- Langkah 2: Muat File / Teks JSON Soal -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-ink">Langkah 2: Muat File / Teks JSON Soal</h2>
+          <p class="text-xs text-muted mt-0.5">Unggah file <span class="font-mono">.json</span> atau tempel langsung output dari Google AI Studio.</p>
+        </div>
+        <button
+          id="btnTogglePasteMode"
+          type="button"
+          class="text-xs font-medium text-accent hover:underline underline-offset-4 cursor-pointer shrink-0"
+        >
+          Tempel JSON langsung
+        </button>
+      </div>
+
+      <!-- Dropzone -->
+      <div
+        id="dropZone"
+        class="rounded-md border border-dashed border-line bg-paper px-4 py-6 text-center transition-colors cursor-pointer hover:border-accent/60"
+      >
+        <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+        <div class="text-sm text-ink font-medium">Klik untuk pilih file .json atau seret ke sini</div>
+        <div class="text-xs text-muted mt-1">Blok kode markdown (```json ... ```) akan dibersihkan otomatis.</div>
+      </div>
+
+      <!-- Paste Area -->
+      <div id="pasteZone" class="hidden space-y-2.5">
+        <textarea
+          id="rawJsonInput"
+          rows="7"
+          spellcheck="false"
+          placeholder="Tempel JSON dari Google AI Studio di sini..."
+          class="w-full rounded-md border border-line bg-paper p-3 font-mono text-xs leading-relaxed text-ink focus:outline-none focus:border-accent"
+        ></textarea>
+        <div class="flex justify-end">
+          <button
+            id="btnParsePastedJson"
+            type="button"
+            class="px-3.5 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-ink transition-colors cursor-pointer"
+          >
+            Validasi &amp; Muat JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Validation Error -->
+      <div id="setupJsonError" class="hidden rounded-md border border-err/40 bg-paper px-3.5 py-2.5 text-xs font-mono text-err"></div>
+
+      <!-- Loaded Confirmation -->
+      <div id="setupJsonLoaded" class="hidden rounded-md border border-ok/40 bg-paper px-3.5 py-2.5 text-xs text-ok flex items-center justify-between gap-3">
+        <span id="setupJsonLoadedText" class="font-medium"></span>
+        <button id="btnClearLoadedDeck" type="button" class="text-muted hover:text-ink font-mono text-xs cursor-pointer">Ganti</button>
+      </div>
+
+      <!-- Sample Deck Link -->
+      <div class="pt-1 flex items-center justify-between text-xs text-muted">
+        <span>Ingin langsung mencoba formatnya?</span>
+        <button
+          id="btnLoadSampleDeck"
+          type="button"
+          class="text-muted hover:text-ink underline underline-offset-4 cursor-pointer"
+        >
+          Muat Contoh Paket (Langkah 11–20 + Klip Video)
+        </button>
+      </div>
+    </section>
+
+    <!-- Langkah 3: API Key Gemini (AI Studio) -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-sm font-semibold text-ink">Langkah 3: API Key Gemini (AI Studio)</h2>
+        <p class="text-xs text-muted mt-0.5 leading-relaxed">
+          Disimpan lokal di browser (<span class="font-mono">localStorage</span>). Mengaktifkan fitur <strong>Tanya AI</strong> saat mengerjakan dan <strong>Evaluasi Otomatis</strong> di akhir sesi.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="apiKeyInput" class="text-xs font-medium text-ink">Gemini API Key</label>
+            <button id="btnClearKey" type="button" class="text-[11px] text-muted hover:text-err underline underline-offset-4 cursor-pointer">
+              Hapus key
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="apiKeyInput"
+              type="password"
+              autocomplete="off"
+              placeholder="AIzaSy..."
+              class="flex-1 min-w-0 rounded-md border border-line bg-paper px-3 py-2 font-mono text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+            />
+            <button
+              id="btnToggleKey"
+              type="button"
+              class="px-3 py-2 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-ink cursor-pointer shrink-0"
+            >
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="modelInput" class="block text-xs font-medium text-ink">Model Gemini</label>
+          <input
+            id="modelInput"
+            type="text"
+            value="gemini-flash-lite-latest"
+            class="w-full rounded-md border border-line bg-paper px-3 py-2 font-mono text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary CTA -->
+    <div class="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p id="startHelperText" class="text-xs text-muted">
+        Muat file JSON terlebih dahulu untuk memulai latihan.
+      </p>
+      <button
+        id="btnStartQuiz"
+        type="button"
+        disabled
+        class="px-5 py-2.5 rounded-md bg-accent hover:bg-[#1E3A8A] disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors cursor-pointer"
+      >
+        Mulai Latihan
+      </button>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- STAGE 2: MODE LATIHAN (Distraction-Free Single Column)                  -->
+  <!-- ======================================================================= -->
+  <div id="stageQuiz" class="hidden min-h-screen flex flex-col">
+    <!-- Minimal Top Bar -->
+    <header class="bg-surface border-b border-line sticky top-0 z-20">
+      <div class="max-w-[680px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex items-center gap-2.5">
+          <span id="quizHeaderTitle" class="text-sm font-semibold text-ink truncate">Latihan Soal</span>
+          <span id="quizCounter" class="font-mono text-xs text-muted shrink-0">Soal 1 / 5</span>
+          <span id="autoSaveBadge" class="hidden sm:inline-block font-mono text-[11px] text-muted/80 shrink-0">· Tersimpan otomatis</span>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button
+            id="btnToggleMap"
+            type="button"
+            class="text-xs font-medium text-ink hover:text-accent transition-colors cursor-pointer"
+          >
+            Peta Soal
+          </button>
+          <button
+            id="btnGoSetup"
+            type="button"
+            class="text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+          >
+            Setup
+          </button>
+        </div>
+      </div>
+      <!-- Hairline progress bar -->
+      <div class="w-full h-[2px] bg-line">
+        <div id="quizProgressBar" class="h-full bg-accent transition-all duration-200" style="width: 0%"></div>
+      </div>
+    </header>
+
+    <!-- Centered Workbook Content -->
+    <main class="max-w-[680px] w-full mx-auto px-4 sm:px-6 py-7 sm:py-9 space-y-5 flex-1">
+      <!-- Toggleable Peta Soal -->
+      <section id="questionMapPanel" class="hidden bg-surface border border-line rounded-lg p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-ink">Peta Soal</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-muted">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-ok inline-block"></span>Benar</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-err inline-block"></span>Salah</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-warn inline-block"></span>Ragu/Lewat</span>
+          </div>
+        </div>
+        <div id="questionMapGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+      </section>
+
+      <!-- Main Question Card -->
+      <article class="bg-surface border border-line rounded-lg p-5 sm:p-8 space-y-6">
+        <!-- Topic & Flag Status -->
+        <div class="flex items-center justify-between gap-3">
+          <div id="quizTopic" class="text-[11px] font-mono uppercase tracking-wider text-muted"></div>
+          <span id="quizFlagIndicator" class="hidden text-[11px] font-mono text-warn border border-warn/40 bg-paper px-2 py-0.5 rounded">
+            Ditandai Ragu
+          </span>
+        </div>
+
+        <!-- Question Text -->
+        <div id="quizQuestionText" class="wb-prose text-[15px] sm:text-base text-ink"></div>
+
+        <!-- Options List -->
+        <div id="quizOptions" class="space-y-2.5" role="radiogroup" aria-label="Pilihan jawaban"></div>
+
+        <!-- Progressive Hints -->
+        <div id="quizHints" class="hidden space-y-2.5"></div>
+
+        <!-- YouTube Video Clip Player (Appears when hints opened or answer checked) -->
+        <div id="quizVideoClipBox" class="hidden"></div>
+
+        <!-- Clean Utility Toolbar -->
+        <div class="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnQuizHint"
+              type="button"
+              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-ink transition-colors cursor-pointer"
+            >
+              Petunjuk (H)
+            </button>
+            <button
+              id="btnQuizFlag"
+              type="button"
+              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+            >
+              Ragu
+            </button>
+            <button
+              id="btnQuizScratch"
+              type="button"
+              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+            >
+              Coret-coretan
+            </button>
+            <button
+              id="btnQuizAskAI"
+              type="button"
+              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-accent hover:border-accent/50 transition-colors cursor-pointer"
+            >
+              Tanya AI
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="btnQuizSkip"
+              type="button"
+              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+            >
+              Lewati
+            </button>
+            <button
+              id="btnQuizPrimary"
+              type="button"
+              class="px-4 py-1.5 rounded-md bg-accent hover:bg-[#1E3A8A] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            >
+              Periksa
+            </button>
+          </div>
+        </div>
+
+        <div class="text-[11px] font-mono text-muted/80">
+          Pintasan: A–D / 1–4 pilih jawaban · H petunjuk · Enter periksa / lanjut
+        </div>
+      </article>
+
+      <!-- Per-Question Scratchpad (Coret-coretan) -->
+      <section id="scratchpadPanel" class="hidden bg-surface border border-line rounded-lg p-5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="scratchpadInput" class="text-xs font-semibold text-ink">Coret-coretan (Tersimpan per soal)</label>
+          <button id="btnClearScratch" type="button" class="text-[11px] font-mono text-muted hover:text-err cursor-pointer">Bersihkan</button>
+        </div>
+        <textarea
+          id="scratchpadInput"
+          rows="4"
+          placeholder="Tulis hitungan sementara atau catatan langkah di sini..."
+          class="w-full rounded-md border border-line bg-paper p-3 font-mono text-xs leading-relaxed text-ink focus:outline-none focus:border-accent"
+        ></textarea>
+      </section>
+
+      <!-- Inline "Tanya AI" Panel -->
+      <section id="askAiPanel" class="hidden bg-surface border border-line rounded-lg p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
+          <div>
+            <h2 class="text-xs sm:text-sm font-semibold text-ink">Tanya AI tentang Soal Ini</h2>
+            <p class="text-[11px] text-muted">Konteks soal, pilihan, dan langkah pembahasan otomatis disertakan.</p>
+          </div>
+          <button id="btnClearAiChat" type="button" class="text-[11px] font-mono text-muted hover:text-err cursor-pointer">Hapus chat</button>
+        </div>
+
+        <!-- Inline API Key prompt if missing -->
+        <div id="askAiMissingKey" class="hidden space-y-2.5 bg-paper border border-line rounded-md p-3.5">
+          <p class="text-xs text-muted">API Key belum diisi. Tempel Google AI Studio API Key di sini tanpa meninggalkan soal:</p>
+          <div class="flex gap-2">
+            <input
+              id="askAiKeyInput"
+              type="password"
+              placeholder="AIzaSy..."
+              class="flex-1 min-w-0 rounded-md border border-line bg-surface px-3 py-1.5 font-mono text-xs text-ink focus:outline-none focus:border-accent"
+            />
+            <button
+              id="btnSaveAskAiKey"
+              type="button"
+              class="px-3 py-1.5 rounded-md bg-accent hover:bg-[#1E3A8A] text-white text-xs font-medium cursor-pointer shrink-0"
+            >
+              Simpan Key
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-quick-prompt="Jelaskan langkah yang membingungkan dari soal ini dengan bahasa sederhana." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+            Jelaskan langkah yang membingungkan
+          </button>
+          <button type="button" data-quick-prompt="Beri analogi sederhana agar konsep soal ini mudah dibayangkan." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+            Beri analogi sederhana
+          </button>
+          <button type="button" data-quick-prompt="Kenapa jawabanku salah? Tunjukkan titik selipnya secara spesifik." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+            Kenapa jawabanku salah?
+          </button>
+        </div>
+
+        <!-- Chat History -->
+        <div id="askAiMessages" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+
+        <!-- Loading indicator -->
+        <div id="askAiLoading" class="hidden text-xs text-muted flex items-center gap-2">
+          <span class="inline-block w-3 h-3 rounded-full border-2 border-line border-t-accent animate-spin"></span>
+          <span>Menyusun penjelasan...</span>
+        </div>
+
+        <!-- Custom Question Input -->
+        <form id="askAiForm" class="flex gap-2">
+          <input
+            id="askAiInput"
+            type="text"
+            placeholder="Tulis pertanyaan spesifik tentang langkah hitungan..."
+            class="flex-1 min-w-0 rounded-md border border-line bg-paper px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+          />
+          <button
+            id="btnSendAskAi"
+            type="submit"
+            class="px-4 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] disabled:opacity-40 text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
+          >
+            Kirim
+          </button>
+        </form>
+      </section>
+
+      <!-- Step-by-Step Explanation (Sainsin-style) -->
+      <section id="quizExplanation" class="hidden bg-surface border border-line rounded-lg p-5 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-line">
+          <h2 class="text-sm font-semibold text-ink">Pembahasan Bertahap</h2>
+          <span id="quizVerdict" class="font-mono text-xs font-medium"></span>
+        </div>
+
+        <ol id="quizStepsList" class="space-y-3.5"></ol>
+
+        <div id="quizFinalAnswer" class="pt-3 border-t border-line text-sm font-medium text-ink"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- STAGE 3: HASIL & EVALUASI OTOMATIS GEMINI                               -->
+  <!-- ======================================================================= -->
+  <main id="stageResults" class="hidden max-w-[680px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6">
+    <header class="flex items-start justify-between gap-4">
+      <div class="space-y-1">
+        <div class="text-[11px] font-mono uppercase tracking-widest text-muted">Sesi Selesai · Tersimpan Otomatis</div>
+        <h1 id="resultsDeckTitle" class="text-xl font-semibold text-ink">Hasil Latihan</h1>
+      </div>
+      <button
+        id="btnResetSessionTop"
+        type="button"
+        class="text-xs font-medium text-muted hover:text-err transition-colors cursor-pointer shrink-0 mt-1"
+      >
+        Reset Sesi
+      </button>
+    </header>
+
+    <!-- Summary Metrics -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-6">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div>
+          <div class="text-xs text-muted">Skor</div>
+          <div id="resScore" class="font-mono text-2xl font-semibold text-ink mt-0.5">0%</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Benar</div>
+          <div id="resCorrect" class="font-mono text-2xl font-semibold text-ok mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Salah</div>
+          <div id="resWrong" class="font-mono text-2xl font-semibold text-err mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Dilewati</div>
+          <div id="resSkipped" class="font-mono text-2xl font-semibold text-warn mt-0.5">0</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Ragu</div>
+          <div id="resFlagged" class="font-mono text-2xl font-semibold text-muted mt-0.5">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Automatic Gemini Evaluation -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-7 space-y-4">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-line">
+        <div>
+          <h2 class="text-sm font-semibold text-ink">Evaluasi Otomatis Gemini</h2>
+          <div id="evalModelLabel" class="text-[11px] font-mono text-muted mt-0.5"></div>
+        </div>
+        <button
+          id="btnReloadEval"
+          type="button"
+          class="text-xs font-medium text-accent hover:underline underline-offset-4 cursor-pointer"
+        >
+          Muat Ulang Evaluasi
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div id="evalLoading" class="hidden py-4 text-sm text-muted flex items-center gap-2.5">
+        <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-line border-t-accent animate-spin"></span>
+        <span>Menganalisis pola kesalahan dan menyusun saran belajar...</span>
+      </div>
+
+      <!-- Missing API Key -->
+      <div id="evalMissingKey" class="hidden space-y-3">
+        <p class="text-xs sm:text-sm text-muted leading-relaxed">
+          API Key belum dimasukkan. Tempel Google AI Studio API Key di bawah ini untuk langsung menjalankan evaluasi otomatis.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="inlineApiKeyInput"
+            type="password"
+            placeholder="AIzaSy..."
+            class="flex-1 rounded-md border border-line bg-paper px-3 py-2 font-mono text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+          />
+          <button
+            id="btnRunInlineEval"
+            type="button"
+            class="px-4 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0"
+          >
+            Analisis Sekarang
+          </button>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="evalError" class="hidden rounded-md border border-err/40 bg-paper px-3.5 py-2.5 text-xs text-err leading-relaxed"></div>
+
+      <!-- Evaluation Content -->
+      <div id="evalContent" class="hidden wb-prose text-sm text-ink"></div>
+    </section>
+
+    <!-- Action Buttons -->
+    <section class="flex flex-wrap items-center gap-2.5">
+      <button
+        id="btnCopyRemedialPrompt"
+        type="button"
+        class="px-4 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+      >
+        Salin Prompt Remedial AI Studio
+      </button>
+      <button
+        id="btnRetryMissed"
+        type="button"
+        class="px-4 py-2 rounded-md border border-line bg-surface hover:bg-paper text-xs sm:text-sm font-medium text-ink transition-colors cursor-pointer"
+      >
+        Ulangi Soal Salah/Lewat
+      </button>
+      <button
+        id="btnExportResultJson"
+        type="button"
+        class="px-4 py-2 rounded-md border border-line bg-surface hover:bg-paper text-xs sm:text-sm font-medium text-ink transition-colors cursor-pointer"
+      >
+        Ekspor Hasil JSON
+      </button>
+      <button
+        id="btnResetAndNew"
+        type="button"
+        class="px-4 py-2 rounded-md border border-line bg-surface hover:bg-paper text-xs sm:text-sm font-medium text-muted hover:text-ink transition-colors cursor-pointer"
+      >
+        Reset Sesi / Muat Soal Baru
+      </button>
+    </section>
+
+    <!-- Filterable Review Accordion -->
+    <section class="bg-surface border border-line rounded-lg p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line">
+        <h2 class="text-sm font-semibold text-ink">Tinjauan Jawaban &amp; Pembahasan</h2>
+        <div id="reviewFilterBar" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-filter="all" class="review-filter-btn px-2.5 py-1 rounded border text-xs font-mono cursor-pointer">Semua</button>
+          <button type="button" data-filter="salah" class="review-filter-btn px-2.5 py-1 rounded border text-xs font-mono cursor-pointer">Salah</button>
+          <button type="button" data-filter="dilewati" class="review-filter-btn px-2.5 py-1 rounded border text-xs font-mono cursor-pointer">Lewat</button>
+          <button type="button" data-filter="ragu" class="review-filter-btn px-2.5 py-1 rounded border text-xs font-mono cursor-pointer">Ragu</button>
+          <button type="button" data-filter="benar" class="review-filter-btn px-2.5 py-1 rounded border text-xs font-mono cursor-pointer">Benar</button>
+        </div>
+      </div>
+
+      <div id="resultsDetailList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * Workbook Latihan UTBK — Full Auto-Save Session + Tanya AI + Evaluasi
+     * =========================================================================
+     */
+
+    const STORAGE = {
+      API_KEY: 'wb_utbk_api_key_v4',
+      MODEL: 'wb_utbk_model_v4',
+      SESSION: 'wb_utbk_session_v4',
+    };
+
+    const SCHEMA_TEMPLATE = {
+      title: 'Latihan Fundamental Matematika (Langkah 11-20)',
+      scope: 'Langkah 11-20: Pembagian, PEMDAS, Sifat Operasi, FPB/KPK, Pecahan & Desimal',
+      questions: [
+        {
+          id: 1,
+          topic: 'Langkah 11: Pembagian Porogapit',
+          question: 'Tentukan hasil dari pembagian berikut:\n$$1.236 \\div 6$$',
+          options: ['$26$', '$206$', '$216$', '$260$'],
+          answerIndex: 1,
+          hints: [
+            'Petunjuk 1: Bagi dari kiri mulai dari **12 ÷ 6 = 2**, lalu perhatikan angka **3** berikutnya (lebih kecil dari pembagi **6**).',
+            'Petunjuk 2: Karena **3 < 6**, tulis angka **0** di hasil bagi terlebih dahulu (agar nilai tempat puluhan tidak bergeser) sebelum menurunkan **6** menjadi **36**.',
+          ],
+          steps: [
+            'Bagi dua digit pertama: **12 ÷ 6 = 2** (sisa 0, tulis **2** pada hasil bagi).',
+            'Turunkan angka **3**. Karena **3 < 6**, tulis **0** di hasil bagi (jangan langsung melompat ke 36 tanpa menulis 0).',
+            'Turunkan angka **6** sehingga menjadi **36**, lalu hitung **36 ÷ 6 = 6** (hasil akhirnya adalah **206**).',
+          ],
+          video_clip: {
+            video_id: 'U0_tDWh4-eI',
+            start: 990,
+            end: 1225,
+          },
+        },
+      ],
+    };
+
+    const AI_STUDIO_PROMPT = `PERAN & ATURAN KETAT:
+Buatkan paket soal latihan matematika UTBK (PK/PM) dalam format JSON valid berdasarkan materi/catatan/link video YouTube yang saya tempel di bawah.
+
+ATURAN WAJIB:
+1. 100% KETAT pada batasan materi/langkah video yang saya berikan. DILARANG melenceng ke topik di luar materi.
+2. Fokus murni pada hitungan, ketelitian tanda, dan penalaran UTBK PK/PM. DILARANG membuat soal hafalan istilah/definisi.
+3. FORMAT PETUNJUK (hints) & PEMBAHASAN (steps) — SANGAT PENTING:
+   - Setiap soal WAJIB punya tepat 2 petunjuk bertahap di "hints" (Petunjuk 1 = arah konsep, Petunjuk 2 = langkah awal konkret tanpa membocorkan hasil akhir).
+   - Setiap soal WAJIB punya pembahasan bernomor bertahap ala Sainsin di "steps" (array of strings).
+   - Pada SETIAP item "hints" maupun "steps", WAJIB gunakan **tebal (**...**)** untuk menyorot angka/operasi kunci DAN gunakan **tanda kurung (...)** untuk menjelaskan *bagaimana* dan *kenapa* langkah itu dilakukan dengan bahasa Indonesia yang jelas.
+   - Contoh format yang benar: "Hitung **-18 + 25** terlebih dahulu (anggap punya hutang 18 lalu dibayar 25, sehingga tersisa **7**)."
+4. POTONGAN VIDEO YOUTUBE (video_clip — OPSIONAL JIKA ADA LINK YOUTUBE):
+   - Jika saya melampirkan video YouTube, sertakan objek "video_clip": { "video_id": "ID_11_KARAKTER", "start": DETIK_MULAI, "end": DETIK_SELESAI } pada setiap soal.
+   - Berikan jeda aman (buffer) sekitar **5 detik lebih awal** pada "start" dan **5 detik lebih akhir** pada "end" agar penjelasan video tidak terpotong.
+5. Gunakan LaTeX ($...$ atau $$...$$) untuk ekspresi matematika seperti pecahan, pangkat, dan akar.
+6. Keluarkan HANYA JSON valid sesuai skema di bawah, tanpa teks pembuka atau penutup.
+
+SKEMA JSON WAJIB:
+${JSON.stringify(SCHEMA_TEMPLATE, null, 2)}
+
+MATERI / CATATAN / LINK YOUTUBE SAYA:
+[Tempel link YouTube, catatan, atau daftar langkah video di sini, dan sebutkan jumlah soal yang diinginkan]`;
+
+    // 5-question sample deck strictly on Langkah 11–20 with real YouTube video_clip timestamps
+    const SAMPLE_DECK = {
+      title: 'Contoh Paket: Langkah 11–20 (+ Klip Video)',
+      scope: 'Langkah 11–20: Porogapit, Pembagian 2 Digit, PEMDAS, Sifat Distributif, Desimal Berulang',
+      questions: [
+        {
+          id: 1,
+          topic: 'Langkah 11: Pembagian Porogapit',
+          question: 'Tentukan hasil dari pembagian berikut:\n$$1.236 \\div 6$$',
+          options: ['$26$', '$206$', '$216$', '$260$'],
+          answerIndex: 1,
+          hints: [
+            'Mulai bagi dari kiri: hitung **12 ÷ 6 = 2** terlebih dahulu (lalu perhatikan digit berikutnya yaitu **3** yang lebih kecil dari pembagi **6**).',
+            'Saat menurunkan **3**, karena **3 < 6** maka tulis angka **0** di hasil bagi (tujuannya agar nilai tempat puluhan tetap terjaga sebelum menurunkan **6** menjadi **36**).',
+          ],
+          steps: [
+            'Bagi dua digit pertama: **12 ÷ 6 = 2** (tidak ada sisa, tulis **2** sebagai digit ratusan pada hasil bagi).',
+            'Turunkan angka **3**. Karena **3 < 6**, tulis **0** pada hasil bagi (angka 0 wajib ditulis saat angka yang diturunkan belum cukup dibagi).',
+            'Turunkan angka **6** mendampingi 3 menjadi **36**, lalu hitung **36 ÷ 6 = 6** (gabungkan digit hasil bagi menjadi **206**).',
+          ],
+          video_clip: {
+            video_id: 'U0_tDWh4-eI',
+            start: 990,
+            end: 1225,
+          },
+        },
+        {
+          id: 2,
+          topic: 'Langkah 11: Pembagian Dua Digit',
+          question: 'Hitung hasil dari pembagian dua digit berikut:\n$$432 \\div 12$$',
+          options: ['$32$', '$34$', '$36$', '$38$'],
+          answerIndex: 2,
+          hints: [
+            'Ambil dua digit pertama yaitu **43**, lalu cari kelipatan **12** yang paling dekat namun tidak melebihi **43** (coba kalikan $12 \\times 3$).',
+            'Karena **$12 \\times 3 = 36$**, kurangkan **$43 - 36 = 7$** (lalu turunkan digit terakhir **2** sehingga menjadi **72** untuk dibagi dengan **12**).',
+          ],
+          steps: [
+            'Bagi dua digit pertama: cari kelipatan 12 yang mendekati 43, yaitu **$12 \\times 3 = 36$** (tulis **3** pada hasil bagi karena $12 \\times 4 = 48$ sudah melebihi 43).',
+            'Hitung sisanya: **$43 - 36 = 7$**, lalu turunkan angka **2** menjadi **72** (sekarang kita tinggal membagi 72 dengan 12).',
+            'Hitung **$72 \\div 12 = 6$** (karena $12 \\times 6 = 72$ tanpa sisa, maka hasil akhirnya adalah **36**).',
+          ],
+          video_clip: {
+            video_id: 'U0_tDWh4-eI',
+            start: 1295,
+            end: 1415,
+          },
+        },
+        {
+          id: 3,
+          topic: 'Langkah 12: Urutan Operasi (PEMDAS)',
+          question: 'Hitung nilai dari operasi campuran berikut:\n$$18 + 3^2 \\times 4 - 12 \\div 3$$',
+          options: ['$50$', '$46$', '$54$', '$38$'],
+          answerIndex: 0,
+          hints: [
+            'Ikuti prioritas operasi: dahulukan **pangkat ($3^2$)** terlebih dahulu (jangan langsung menjumlahkan $18 + 3$ dari kiri).',
+            'Setelah mendapat **$3^2 = 9$**, kerjakan **perkalian ($9 \\times 4$)** dan **pembagian ($12 \\div 3$)** secara terpisah (baru terakhir tambah dan kurang dari kiri ke kanan).',
+          ],
+          steps: [
+            'Kerjakan bentuk pangkat terlebih dahulu: **$3^2 = 9$** (bentuk soal berubah menjadi $18 + 9 \\times 4 - 12 \\div 3$).',
+            'Kerjakan perkalian dan pembagian: hitung **$9 \\times 4 = 36$** dan **$12 \\div 3 = 4$** (keduanya setingkat dan lebih kuat dari tambah/kurang).',
+            'Selesaikan penjumlahan dan pengurangan dari kiri ke kanan: **$18 + 36 = 54$**, lalu **$54 - 4 = 50$** (hasil akhirnya **50**).',
+          ],
+          video_clip: {
+            video_id: 'hD5-WJ4_c18',
+            start: 905,
+            end: 985,
+          },
+        },
+        {
+          id: 4,
+          topic: 'Langkah 13: Sifat Distributif',
+          question: 'Gunakan sifat distributif untuk menghitung cepat:\n$$18 \\times 14 + 18 \\times 6$$',
+          options: ['$320$', '$340$', '$360$', '$380$'],
+          answerIndex: 2,
+          hints: [
+            'Perhatikan kedua suku perkalian memiliki pengali kembar yaitu **18** (kita bisa mengeluarkan 18 agar tidak perlu mengalikan dua kali).',
+            'Ubah bentuknya menjadi **$18 \\times (14 + 6)$** (jumlahkan dulu yang di dalam kurung supaya menjadi bilangan puluhan yang mudah dikali).',
+          ],
+          steps: [
+            'Keluarkan faktor yang sama yaitu **18**: ubah menjadi **$18 \\times (14 + 6)$** (memakai sifat distributif $a \\cdot b + a \\cdot c = a(b + c)$).',
+            'Hitung penjumlahan di dalam kurung: **$14 + 6 = 20$** (sekarang bentuknya jauh lebih sederhana: $18 \\times 20$).',
+            'Kalikan hasilnya: **$18 \\times 2 = 36$**, lalu tambahkan satu nol di belakang menjadi **360** (simpan nol saat mengalikan kelipatan 10).',
+          ],
+          video_clip: {
+            video_id: 'C7zcsKw3rPA',
+            start: 1185,
+            end: 1320,
+          },
+        },
+        {
+          id: 5,
+          topic: 'Langkah 20: Desimal Berulang ke Pecahan',
+          question: 'Nyatakan desimal berulang berikut ke dalam bentuk pecahan paling sederhana:\n$$0,343434\\dots$$',
+          options: ['$\\frac{34}{100}$', '$\\frac{17}{50}$', '$\\frac{34}{99}$', '$\\frac{34}{90}$'],
+          answerIndex: 2,
+          hints: [
+            'Hitung berapa digit yang berulang: angka **34** terdiri dari **2 digit berulang** (karena 2 digit, kita akan mengalikan dengan **100**).',
+            'Misalkan **$x = 0,343434\\dots$**, maka **$100x = 34,343434\\dots$** (kurangkan kedua persamaan agar bagian desimal di belakang koma saling menghilangkan).',
+          ],
+          steps: [
+            'Buat pemisalan: **$x = 0,343434\\dots$**, lalu kalikan 100 menjadi **$100x = 34,343434\\dots$** (dikalikan 100 karena ada 2 angka yang berulang).',
+            'Kurangkan kedua persamaan: **$100x - x = 34,3434\\dots - 0,3434\\dots$** sehingga didapat **$99x = 34$** (bagian koma yang tak hingga habis terkurangi).',
+            'Pindahkan 99 menjadi pembagi: **$x = \\frac{34}{99}$** (sudah paling sederhana karena 34 dan 99 tidak memiliki faktor persekutuan selain 1).',
+          ],
+          video_clip: {
+            video_id: 'W78MFVHTpC4',
+            start: 575,
+            end: 865,
+          },
+        },
+      ],
+    };
+
+    // =========================================================================
+    // Persistent Session State
+    // =========================================================================
+    let session = null; // { deck, phase: 'setup'|'quiz'|'results', index, items: [...], evaluation: null|{text, model} }
+    let reviewFilter = 'all';
+
+    function createEmptySession(deck, phase = 'quiz') {
+      return {
+        deck,
+        phase,
+        index: 0,
+        items: deck.questions.map(() => ({
+          selectedIndex: null,
+          checked: false,
+          skipped: false,
+          flagged: false,
+          hintsOpened: 0,
+          scratchpad: '',
+          aiChat: [], // [{ role: 'user'|'model', text: '...' }]
+        })),
+        evaluation: null,
+      };
+    }
+
+    function saveSession() {
+      if (!session) {
+        localStorage.removeItem(STORAGE.SESSION);
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE.SESSION, JSON.stringify(session));
+      } catch (_) {}
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE.SESSION);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.deck || !Array.isArray(parsed.deck.questions) || !Array.isArray(parsed.items)) {
+          return null;
+        }
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function clearSavedSession() {
+      session = null;
+      localStorage.removeItem(STORAGE.SESSION);
+    }
+
+    // =========================================================================
+    // Utilities: Markdown + LaTeX Safe Renderer, Toast, Clipboard, Parser
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Renders Markdown (**bold**, lists, code) while protecting LaTeX ($...$, $$...$$)
+     * from being mangled by Marked.js.
+     */
+    function mdToSafeHtml(rawText, inlineOnly = false) {
+      const text = String(rawText || '');
+      const mathTokens = [];
+
+      // Protect display math $$...$$ and inline math $...$
+      const protectedText = text.replace(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g, (match) => {
+        const id = mathTokens.length;
+        mathTokens.push(match);
+        return `@@MATH_TOKEN_${id}@@`;
+      });
+
+      let html = '';
+      if (typeof window.marked !== 'undefined') {
+        html = inlineOnly
+          ? window.marked.parseInline(protectedText, { breaks: true })
+          : window.marked.parse(protectedText, { breaks: true });
+      } else {
+        html = escapeHtml(protectedText).replace(/\n/g, '<br/>');
+      }
+
+      // Restore LaTeX tokens
+      return html.replace(/@@MATH_TOKEN_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)] || '');
+    }
+
+    function renderMath(el) {
+      if (!el || typeof window.renderMathInElement !== 'function') return;
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true },
+          ],
+          throwOnError: false,
+        });
+      } catch (_) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const bar = document.getElementById('toastBar');
+      const inner = document.getElementById('toastInner');
+      const txt = document.getElementById('toastText');
+      const clsMap = {
+        info: 'border-line text-ink',
+        ok: 'border-ok/40 text-ok',
+        err: 'border-err/40 text-err',
+      };
+      inner.className = `bg-surface border rounded-md px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 ${clsMap[type] || clsMap.info}`;
+      txt.textContent = msg;
+      bar.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => bar.classList.add('hidden'), 3500);
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (_) {}
+      ta.remove();
+    }
+
+    function getApiKey() {
+      return (document.getElementById('apiKeyInput').value || localStorage.getItem(STORAGE.API_KEY) || '').trim();
+    }
+
+    function getModel() {
+      return (document.getElementById('modelInput').value || localStorage.getItem(STORAGE.MODEL) || 'gemini-flash-lite-latest').trim() || 'gemini-flash-lite-latest';
+    }
+
+    /**
+     * YouTube Video Clip Utilities
+     */
+    function extractYouTubeId(input) {
+      if (!input || typeof input !== 'string') return null;
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return match ? match[1] : null;
+    }
+
+    function normalizeVideoClip(rawClip) {
+      if (!rawClip || typeof rawClip !== 'object') return null;
+      const video_id = extractYouTubeId(rawClip.video_id || rawClip.url || '');
+      if (!video_id) return null;
+      const start = Math.max(0, Math.floor(Number(rawClip.start) || 0));
+      const rawEnd = rawClip.end !== undefined && rawClip.end !== null ? Math.floor(Number(rawClip.end)) : 0;
+      const end = rawEnd > start ? rawEnd : start + 60;
+      return { video_id, start, end };
+    }
+
+    function formatSeconds(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+    }
+
+    function buildVideoClipWidgetHtml(clip, uid) {
+      if (!clip) return '';
+      const rangeLabel = `${formatSeconds(clip.start)} – ${formatSeconds(clip.end)}`;
+      const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(clip.video_id)}?start=${clip.start}&end=${clip.end}&rel=0&autoplay=1`;
+      const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(clip.video_id)}&t=${clip.start}s`;
+
+      return `
+        <div class="yt-clip-widget rounded-md border border-line bg-paper p-3 space-y-3" data-clip-uid="${uid}" data-embed-url="${escapeHtml(embedUrl)}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              class="yt-clip-toggle inline-flex items-center gap-2 text-xs font-medium text-accent hover:underline underline-offset-4 cursor-pointer"
+            >
+              <span class="font-mono text-[11px]">▶</span>
+              <span>Putar Potongan Video (${rangeLabel})</span>
+            </button>
+            <a
+              href="${escapeHtml(watchUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[11px] font-mono text-muted hover:text-ink underline underline-offset-4"
+            >
+              Buka di YouTube ↗
+            </a>
+          </div>
+          <div class="yt-clip-player hidden space-y-2.5">
+            <div class="w-full aspect-video rounded overflow-hidden border border-line bg-ink">
+              <iframe
+                class="yt-clip-iframe w-full h-full"
+                src=""
+                title="Potongan Video YouTube"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-3">
+                <button type="button" class="yt-clip-replay font-medium text-ink hover:text-accent cursor-pointer">
+                  Putar Ulang Klip
+                </button>
+                <button type="button" class="yt-clip-close text-muted hover:text-err cursor-pointer">
+                  Tutup Video
+                </button>
+              </div>
+              <span class="font-mono text-[11px] text-muted">${rangeLabel}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindVideoClipEvents(containerEl) {
+      if (!containerEl) return;
+      containerEl.querySelectorAll('.yt-clip-widget').forEach((widget) => {
+        const embedUrl = widget.dataset.embedUrl;
+        const player = widget.querySelector('.yt-clip-player');
+        const iframe = widget.querySelector('.yt-clip-iframe');
+        const btnToggle = widget.querySelector('.yt-clip-toggle');
+        const btnReplay = widget.querySelector('.yt-clip-replay');
+        const btnClose = widget.querySelector('.yt-clip-close');
+
+        const openPlayer = () => {
+          player.classList.remove('hidden');
+          iframe.src = embedUrl;
+        };
+        const closePlayer = () => {
+          player.classList.add('hidden');
+          iframe.src = '';
+        };
+
+        btnToggle.addEventListener('click', () => {
+          if (player.classList.contains('hidden')) {
+            openPlayer();
+          } else {
+            closePlayer();
+          }
+        });
+        btnReplay.addEventListener('click', () => {
+          iframe.src = '';
+          setTimeout(() => {
+            iframe.src = embedUrl;
+          }, 60);
+        });
+        btnClose.addEventListener('click', closePlayer);
+      });
+    }
+
+    /**
+     * Parses raw JSON string (automatically stripping ```json fences) or object
+     * and validates the deck structure.
+     */
+    function parseAndValidateDeck(input) {
+      let data = input;
+      if (typeof input === 'string') {
+        let cleaned = input.trim();
+        if (!cleaned) {
+          throw new Error('Input JSON kosong. Tempel atau unggah file JSON terlebih dahulu.');
+        }
+        // Strip markdown code fences if present
+        const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch) {
+          cleaned = fenceMatch[1].trim();
+        }
+        try {
+          data = JSON.parse(cleaned);
+        } catch (err) {
+          throw new Error(`Format JSON tidak valid: ${err.message}`);
+        }
+      }
+
+      if (!data || typeof data !== 'object') {
+        throw new Error('Struktur JSON harus berupa objek paket soal.');
+      }
+      if (!Array.isArray(data.questions) || data.questions.length === 0) {
+        throw new Error('Properti "questions" wajib berupa array dengan minimal 1 soal.');
+      }
+
+      const normalized = [];
+      for (let i = 0; i < data.questions.length; i++) {
+        const q = data.questions[i];
+        if (!q || typeof q !== 'object') {
+          throw new Error(`Soal #${i + 1} tidak valid.`);
+        }
+        if (typeof q.question !== 'string' || !q.question.trim()) {
+          throw new Error(`Soal #${i + 1} tidak memiliki teks "question".`);
+        }
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          throw new Error(`Soal #${i + 1} wajib memiliki minimal 2 pilihan di "options".`);
+        }
+        const options = q.options.map((o) => String(o));
+        const idx = Number(q.answerIndex);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= options.length) {
+          throw new Error(`Soal #${i + 1} memiliki "answerIndex" di luar rentang pilihan.`);
+        }
+        const hints = Array.isArray(q.hints)
+          ? q.hints.map((h) => String(h).trim()).filter(Boolean)
+          : [];
+        const steps = Array.isArray(q.steps)
+          ? q.steps.map((s) => String(s).trim()).filter(Boolean)
+          : [];
+
+        normalized.push({
+          id: q.id ?? i + 1,
+          topic: typeof q.topic === 'string' && q.topic.trim() ? q.topic.trim() : 'Latihan Hitungan',
+          question: q.question.trim(),
+          options,
+          answerIndex: idx,
+          hints: hints.length > 0 ? hints : ['Identifikasi operasi utama dan urutan pengerjaan sebelum menghitung.'],
+          steps: steps.length > 0 ? steps : [`Pilihan yang tepat adalah **${options[idx]}**.`],
+          video_clip: normalizeVideoClip(q.video_clip),
+        });
+      }
+
+      return {
+        title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : 'Paket Latihan Soal',
+        scope: typeof data.scope === 'string' ? data.scope.trim() : '',
+        questions: normalized,
+      };
+    }
+
+    // =========================================================================
+    // Stage Navigation & Setup UI
+    // =========================================================================
+    let stagedDeck = null;
+
+    function showStage(stage) {
+      document.getElementById('stageSetup').classList.toggle('hidden', stage !== 'setup');
+      document.getElementById('stageQuiz').classList.toggle('hidden', stage !== 'quiz');
+      document.getElementById('stageResults').classList.toggle('hidden', stage !== 'results');
+
+      if (session && (stage === 'quiz' || stage === 'results')) {
+        session.phase = stage;
+        saveSession();
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function updateSetupUI() {
+      // Saved session banner
+      const banner = document.getElementById('savedSessionBanner');
+      const desc = document.getElementById('savedSessionDesc');
+      if (session && session.deck) {
+        const answered = session.items.filter((it) => it.checked).length;
+        const total = session.deck.questions.length;
+        const statusText = session.phase === 'results' ? 'Selesai (Hasil tersedia)' : `Progres: ${answered}/${total} soal diperiksa`;
+        desc.textContent = `${session.deck.title} — ${statusText}.`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Loaded deck state
+      const loadedBox = document.getElementById('setupJsonLoaded');
+      const loadedTxt = document.getElementById('setupJsonLoadedText');
+      const helper = document.getElementById('startHelperText');
+      const startBtn = document.getElementById('btnStartQuiz');
+
+      if (stagedDeck) {
+        loadedBox.classList.remove('hidden');
+        loadedTxt.textContent = `Siap: "${stagedDeck.title}" (${stagedDeck.questions.length} soal)`;
+        helper.textContent = 'Paket soal valid. Klik "Mulai Latihan" untuk mulai mengerjakan.';
+        startBtn.disabled = false;
+      } else {
+        loadedBox.classList.add('hidden');
+        helper.textContent = 'Muat file JSON terlebih dahulu untuk memulai latihan.';
+        startBtn.disabled = true;
+      }
+    }
+
+    function handleIncomingJson(rawInput) {
+      const errEl = document.getElementById('setupJsonError');
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+
+      try {
+        stagedDeck = parseAndValidateDeck(rawInput);
+        updateSetupUI();
+        showToast(`Berhasil memuat ${stagedDeck.questions.length} soal.`, 'ok');
+      } catch (err) {
+        stagedDeck = null;
+        errEl.textContent = err.message || 'Gagal memproses JSON.';
+        errEl.classList.remove('hidden');
+        updateSetupUI();
+      }
+    }
+
+    function startNewSession(deck) {
+      session = createEmptySession(deck, 'quiz');
+      saveSession();
+      showStage('quiz');
+      renderQuizView();
+    }
+
+    // =========================================================================
+    // Stage 2: Question Map & Ask AI Rendering
+    // =========================================================================
+    function renderQuestionMap() {
+      if (!session) return;
+      const grid = document.getElementById('questionMapGrid');
+      grid.innerHTML = '';
+
+      session.deck.questions.forEach((q, idx) => {
+        const it = session.items[idx];
+        const isCurrent = idx === session.index;
+
+        let cls = 'border-line bg-paper text-ink hover:border-ink/40';
+        if (it.checked) {
+          cls =
+            it.selectedIndex === q.answerIndex
+              ? 'border-ok/60 bg-paper text-ok font-semibold'
+              : 'border-err/60 bg-paper text-err font-semibold';
+        } else if (it.flagged || it.skipped) {
+          cls = 'border-warn/60 bg-paper text-warn font-semibold';
+        }
+
+        if (isCurrent) {
+          cls += ' ring-2 ring-accent ring-offset-1';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `h-9 rounded-md border font-mono text-xs transition-colors cursor-pointer ${cls}`;
+        btn.textContent = String(idx + 1);
+        btn.addEventListener('click', () => {
+          session.index = idx;
+          saveSession();
+          renderQuizView();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderAskAiMessages() {
+      if (!session) return;
+      const missingKeyEl = document.getElementById('askAiMissingKey');
+      missingKeyEl.classList.toggle('hidden', Boolean(getApiKey()));
+
+      const item = session.items[session.index];
+      const container = document.getElementById('askAiMessages');
+
+      if (!item.aiChat || item.aiChat.length === 0) {
+        container.innerHTML =
+          '<div class="text-xs text-muted py-2">Belum ada percakapan untuk soal ini. Pilih tombol cepat di atas atau ketik pertanyaanmu.</div>';
+        return;
+      }
+
+      container.innerHTML = item.aiChat
+        .map((msg) => {
+          if (msg.role === 'user') {
+            return `
+              <div class="rounded-md bg-paper border border-line px-3.5 py-2.5 text-xs sm:text-sm text-ink">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted mb-1">Kamu</div>
+                <div>${escapeHtml(msg.text)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="rounded-md bg-surface border border-accent/25 px-3.5 py-3 text-xs sm:text-sm text-ink">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-accent mb-1">Tutor AI</div>
+              <div class="wb-prose">${mdToSafeHtml(msg.text)}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      renderMath(container);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderQuizView() {
+      const total = session.deck.questions.length;
+      const q = session.deck.questions[session.index];
+      const item = session.items[session.index];
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      document.getElementById('quizHeaderTitle').textContent = session.deck.title;
+      document.getElementById('quizCounter').textContent = `Soal ${session.index + 1} / ${total}`;
+      document.getElementById('quizProgressBar').style.width = `${((session.index + 1) / total) * 100}%`;
+
+      document.getElementById('quizTopic').textContent = q.topic;
+      document.getElementById('quizFlagIndicator').classList.toggle('hidden', !item.flagged);
+      document.getElementById('quizQuestionText').innerHTML = mdToSafeHtml(q.question);
+
+      // Options
+      const optEl = document.getElementById('quizOptions');
+      optEl.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const isSelected = item.selectedIndex === idx;
+        const isCorrect = idx === q.answerIndex;
+
+        let rowCls = 'border-line bg-surface hover:border-ink/40';
+        let badgeCls = 'border-line text-muted';
+
+        if (item.checked) {
+          if (isCorrect) {
+            rowCls = 'border-ok bg-paper';
+            badgeCls = 'border-ok text-ok font-semibold';
+          } else if (isSelected && !isCorrect) {
+            rowCls = 'border-err bg-paper';
+            badgeCls = 'border-err text-err font-semibold';
+          } else {
+            rowCls = 'border-line bg-surface opacity-65';
+          }
+        } else if (isSelected) {
+          rowCls = 'border-accent bg-paper';
+          badgeCls = 'border-accent text-accent font-semibold';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = item.checked;
+        btn.className = `w-full text-left px-4 py-3 rounded-md border transition-colors flex items-start gap-3.5 ${rowCls} ${
+          item.checked ? 'cursor-default' : 'cursor-pointer'
+        }`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded border font-mono text-xs flex items-center justify-center shrink-0 mt-0.5 ${badgeCls}">
+            ${letters[idx] || idx + 1}
+          </span>
+          <span class="wb-inline text-sm sm:text-[15px] text-ink leading-relaxed">${mdToSafeHtml(opt, true)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (item.checked) return;
+          item.selectedIndex = idx;
+          item.skipped = false;
+          saveSession();
+          renderQuizView();
+        });
+        optEl.appendChild(btn);
+      });
+
+      // Hints
+      const btnHint = document.getElementById('btnQuizHint');
+      btnHint.textContent = `Petunjuk (${item.hintsOpened}/${q.hints.length})`;
+      btnHint.disabled = item.hintsOpened >= q.hints.length;
+      btnHint.classList.toggle('opacity-45', btnHint.disabled);
+
+      const hintsEl = document.getElementById('quizHints');
+      if (item.hintsOpened > 0) {
+        hintsEl.classList.remove('hidden');
+        hintsEl.innerHTML = q.hints
+          .slice(0, item.hintsOpened)
+          .map(
+            (h, i) => `
+              <div class="rounded-md border border-line bg-paper px-3.5 py-2.5 text-xs sm:text-sm text-ink">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-muted block mb-1">Petunjuk ${i + 1}</span>
+                <div class="wb-prose">${mdToSafeHtml(h)}</div>
+              </div>
+            `
+          )
+          .join('');
+      } else {
+        hintsEl.classList.add('hidden');
+        hintsEl.innerHTML = '';
+      }
+
+      // YouTube Video Clip (accessible when opening hints or after checking answer)
+      const clipBox = document.getElementById('quizVideoClipBox');
+      if (q.video_clip && (item.hintsOpened > 0 || item.checked)) {
+        clipBox.classList.remove('hidden');
+        clipBox.innerHTML = buildVideoClipWidgetHtml(q.video_clip, `quiz-${session.index}`);
+        bindVideoClipEvents(clipBox);
+      } else {
+        clipBox.classList.add('hidden');
+        clipBox.innerHTML = '';
+      }
+
+      // Flag button state
+      const btnFlag = document.getElementById('btnQuizFlag');
+      btnFlag.textContent = item.flagged ? 'Ragu ✓' : 'Ragu';
+      btnFlag.className = item.flagged
+        ? 'px-3 py-1.5 rounded-md border border-warn/60 bg-paper text-xs font-medium text-warn transition-colors cursor-pointer'
+        : 'px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer';
+
+      // Scratchpad value sync
+      document.getElementById('scratchpadInput').value = item.scratchpad || '';
+
+      // Skip & Primary buttons
+      const btnSkip = document.getElementById('btnQuizSkip');
+      btnSkip.disabled = item.checked;
+      btnSkip.classList.toggle('opacity-40', item.checked);
+
+      const btnPrimary = document.getElementById('btnQuizPrimary');
+      if (!item.checked) {
+        btnPrimary.textContent = 'Periksa';
+        btnPrimary.disabled = item.selectedIndex === null;
+      } else if (session.index < total - 1) {
+        btnPrimary.textContent = 'Lanjut →';
+        btnPrimary.disabled = false;
+      } else {
+        btnPrimary.textContent = 'Selesai & Evaluasi';
+        btnPrimary.disabled = false;
+      }
+
+      // Step-by-step explanation
+      const expEl = document.getElementById('quizExplanation');
+      if (item.checked) {
+        expEl.classList.remove('hidden');
+        const ok = item.selectedIndex === q.answerIndex;
+        const verdictEl = document.getElementById('quizVerdict');
+        verdictEl.textContent = ok ? 'Benar' : 'Salah';
+        verdictEl.className = `font-mono text-xs font-medium ${ok ? 'text-ok' : 'text-err'}`;
+
+        document.getElementById('quizStepsList').innerHTML = q.steps
+          .map(
+            (stepText, i) => `
+              <li class="flex items-start gap-3 text-xs sm:text-sm text-ink">
+                <span class="font-mono text-xs text-muted shrink-0 mt-0.5">${i + 1}.</span>
+                <div class="wb-prose flex-1">${mdToSafeHtml(stepText)}</div>
+              </li>
+            `
+          )
+          .join('');
+
+        document.getElementById('quizFinalAnswer').innerHTML =
+          `Jawaban benar: <span class="font-mono text-ok">${letters[q.answerIndex]}.</span> <span class="wb-inline">${mdToSafeHtml(q.options[q.answerIndex], true)}</span>`;
+      } else {
+        expEl.classList.add('hidden');
+      }
+
+      renderQuestionMap();
+      renderAskAiMessages();
+      renderMath(document.getElementById('stageQuiz'));
+    }
+
+    function handleQuizPrimary() {
+      const item = session.items[session.index];
+      if (!item.checked) {
+        if (item.selectedIndex === null) return;
+        item.checked = true;
+        item.skipped = false;
+        saveSession();
+        renderQuizView();
+      } else if (session.index < session.deck.questions.length - 1) {
+        session.index += 1;
+        saveSession();
+        renderQuizView();
+      } else {
+        openResultsStage();
+      }
+    }
+
+    function handleQuizHint() {
+      const q = session.deck.questions[session.index];
+      const item = session.items[session.index];
+      if (item.hintsOpened < q.hints.length) {
+        item.hintsOpened += 1;
+        saveSession();
+        renderQuizView();
+      }
+    }
+
+    function handleQuizSkip() {
+      const item = session.items[session.index];
+      if (item.checked) return;
+      item.skipped = true;
+      saveSession();
+      if (session.index < session.deck.questions.length - 1) {
+        session.index += 1;
+        saveSession();
+        renderQuizView();
+      } else {
+        openResultsStage();
+      }
+    }
+
+    async function sendAskAiQuestion(userPromptText) {
+      const text = String(userPromptText || '').trim();
+      if (!text) return;
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        document.getElementById('askAiMissingKey').classList.remove('hidden');
+        showToast('Masukkan API Key Gemini terlebih dahulu.', 'err');
+        return;
+      }
+
+      const q = session.deck.questions[session.index];
+      const item = session.items[session.index];
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      item.aiChat.push({ role: 'user', text });
+      saveSession();
+      renderAskAiMessages();
+
+      const loadingEl = document.getElementById('askAiLoading');
+      const sendBtn = document.getElementById('btnSendAskAi');
+      loadingEl.classList.remove('hidden');
+      sendBtn.disabled = true;
+
+      const userAnsStr =
+        item.selectedIndex !== null
+          ? `${letters[item.selectedIndex]}. ${q.options[item.selectedIndex]} (${item.checked ? (item.selectedIndex === q.answerIndex ? 'BENAR' : 'SALAH') : 'belum diperiksa'})`
+          : 'Belum memilih jawaban';
+
+      const systemContext = `Kamu adalah tutor matematika UTBK (PK/PM) yang sabar, ringkas, dan langsung ke inti.
+Jawab pertanyaan siswa dalam bahasa Indonesia yang jelas.
+WAJIB gunakan **tebal (**...**)** untuk angka/operasi kunci dan **tanda kurung (...)** untuk menjelaskan alasan/cara pengerjaan langkahnya, serta LaTeX ($...$) untuk simbol matematika.
+
+KONTEKS SOAL SAAT INI:
+- Topik: ${q.topic}
+- Soal: ${q.question}
+- Pilihan: ${q.options.map((o, i) => `${letters[i]}. ${o}`).join(' | ')}
+- Jawaban siswa: ${userAnsStr}
+- Kunci jawaban: ${letters[q.answerIndex]}. ${q.options[q.answerIndex]}
+- Petunjuk resmi: ${q.hints.join(' || ')}
+- Pembahasan resmi: ${q.steps.join(' || ')}
+
+Aturan: Jika siswa belum memeriksa jawaban dan tidak meminta bocoran, bimbing pelan-pelan. Jika sudah memeriksa jawaban, jelaskan langsung titik kesalahannya.`;
+
+      const model = getModel();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemContext }] },
+            contents: item.aiChat.map((m) => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }],
+            })),
+            generationConfig: { temperature: 0.35 },
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Permintaan gagal (HTTP ${res.status}). Periksa API Key atau kuota.`);
+        }
+
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) throw new Error('Gemini tidak mengembalikan jawaban.');
+
+        item.aiChat.push({ role: 'model', text: reply });
+        saveSession();
+        renderAskAiMessages();
+      } catch (err) {
+        item.aiChat.push({ role: 'model', text: `**Gagal menghubungi Gemini:** ${err.message}` });
+        saveSession();
+        renderAskAiMessages();
+      } finally {
+        loadingEl.classList.add('hidden');
+        sendBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // Stage 3: Results, Auto Gemini Evaluation, Filterable Review, Export
+    // =========================================================================
+    function collectAttemptSummary() {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      let correct = 0;
+      let wrong = 0;
+      let skipped = 0;
+      let flagged = 0;
+
+      const records = session.deck.questions.map((q, idx) => {
+        const it = session.items[idx];
+        if (it.flagged) flagged++;
+        let status = 'dilewati';
+        if (it.checked) {
+          if (it.selectedIndex === q.answerIndex) {
+            status = 'benar';
+            correct++;
+          } else {
+            status = 'salah';
+            wrong++;
+          }
+        } else {
+          skipped++;
+        }
+
+        return {
+          no: idx + 1,
+          topic: q.topic,
+          question: q.question,
+          userAnswer: it.selectedIndex !== null ? `${letters[it.selectedIndex]}. ${q.options[it.selectedIndex]}` : 'Tidak dijawab',
+          correctAnswer: `${letters[q.answerIndex]}. ${q.options[q.answerIndex]}`,
+          status,
+          flagged: it.flagged,
+          hintsUsed: it.hintsOpened,
+        };
+      });
+
+      const total = session.deck.questions.length;
+      const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+      return { correct, wrong, skipped, flagged, total, accuracy, records };
+    }
+
+    function renderReviewAccordion() {
+      const summary = collectAttemptSummary();
+      const listEl = document.getElementById('resultsDetailList');
+
+      // Update filter button styles
+      document.querySelectorAll('.review-filter-btn').forEach((btn) => {
+        const active = btn.dataset.filter === reviewFilter;
+        btn.className = active
+          ? 'review-filter-btn px-2.5 py-1 rounded border border-accent bg-paper text-accent text-xs font-mono cursor-pointer'
+          : 'review-filter-btn px-2.5 py-1 rounded border border-line bg-surface text-muted hover:text-ink text-xs font-mono cursor-pointer';
+      });
+
+      const filtered = session.deck.questions
+        .map((q, idx) => ({ q, rec: summary.records[idx] }))
+        .filter(({ rec }) => {
+          if (reviewFilter === 'all') return true;
+          if (reviewFilter === 'ragu') return rec.flagged;
+          return rec.status === reviewFilter;
+        });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-xs text-muted py-3">Tidak ada soal pada filter ini.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map(({ q, rec }) => {
+          const statusCls = rec.status === 'benar' ? 'text-ok' : rec.status === 'salah' ? 'text-err' : 'text-warn';
+          const statusLabel = rec.status === 'benar' ? 'Benar' : rec.status === 'salah' ? 'Salah' : 'Dilewati';
+          const stepsHtml = q.steps
+            .map(
+              (s, i) => `
+                <li class="flex items-start gap-2.5 text-xs text-ink">
+                  <span class="font-mono text-muted shrink-0">${i + 1}.</span>
+                  <div class="wb-prose flex-1">${mdToSafeHtml(s)}</div>
+                </li>
+              `
+            )
+            .join('');
+
+          return `
+            <details class="border border-line rounded-md bg-paper/50 p-3.5" ${rec.status !== 'benar' ? 'open' : ''}>
+              <summary class="flex items-center justify-between gap-3 cursor-pointer list-none">
+                <div class="text-xs font-mono text-ink truncate">
+                  #${rec.no} · ${escapeHtml(rec.topic)} ${rec.flagged ? '<span class="text-warn ml-1">[Ragu]</span>' : ''}
+                </div>
+                <span class="text-xs font-mono font-medium shrink-0 ${statusCls}">${statusLabel}</span>
+              </summary>
+              <div class="mt-3 pt-3 border-t border-line space-y-3">
+                <div class="wb-prose text-sm text-ink">${mdToSafeHtml(q.question)}</div>
+                <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-muted">
+                  <span>Jawabanmu: <strong class="text-ink wb-inline">${mdToSafeHtml(rec.userAnswer, true)}</strong></span>
+                  <span>Kunci: <strong class="text-ok wb-inline">${mdToSafeHtml(rec.correctAnswer, true)}</strong></span>
+                </div>
+                <ol class="pt-2 border-t border-line space-y-2">${stepsHtml}</ol>
+                ${q.video_clip ? `<div class="pt-2">${buildVideoClipWidgetHtml(q.video_clip, `rev-${rec.no}`)}</div>` : ''}
+              </div>
+            </details>
+          `;
+        })
+        .join('');
+
+      bindVideoClipEvents(listEl);
+      renderMath(listEl);
+    }
+
+    function openResultsStage() {
+      showStage('results');
+      const summary = collectAttemptSummary();
+
+      document.getElementById('resultsDeckTitle').textContent = session.deck.title;
+      document.getElementById('resScore').textContent = `${summary.accuracy}%`;
+      document.getElementById('resCorrect').textContent = String(summary.correct);
+      document.getElementById('resWrong').textContent = String(summary.wrong);
+      document.getElementById('resSkipped').textContent = String(summary.skipped);
+      document.getElementById('resFlagged').textContent = String(summary.flagged);
+
+      // Disable "Ulangi Soal Salah/Lewat" if all correct
+      const missedCount = summary.wrong + summary.skipped;
+      const btnRetryMissed = document.getElementById('btnRetryMissed');
+      btnRetryMissed.disabled = missedCount === 0;
+      btnRetryMissed.classList.toggle('opacity-40', missedCount === 0);
+
+      renderReviewAccordion();
+
+      // Use cached evaluation if already generated for this session
+      if (session.evaluation && session.evaluation.text) {
+        displayEvaluationResult(session.evaluation.text, session.evaluation.model);
+      } else {
+        runGeminiEvaluation(summary);
+      }
+    }
+
+    function displayEvaluationResult(markdownText, modelName) {
+      document.getElementById('evalModelLabel').textContent = `Model: ${modelName}`;
+      document.getElementById('evalLoading').classList.add('hidden');
+      document.getElementById('evalMissingKey').classList.add('hidden');
+      document.getElementById('evalError').classList.add('hidden');
+
+      const contentEl = document.getElementById('evalContent');
+      contentEl.innerHTML = mdToSafeHtml(markdownText);
+      contentEl.classList.remove('hidden');
+      renderMath(contentEl);
+    }
+
+    async function runGeminiEvaluation(summary) {
+      const apiKey = getApiKey();
+      const model = getModel();
+
+      document.getElementById('evalModelLabel').textContent = `Model: ${model}`;
+      document.getElementById('evalLoading').classList.add('hidden');
+      document.getElementById('evalMissingKey').classList.add('hidden');
+      document.getElementById('evalError').classList.add('hidden');
+      document.getElementById('evalContent').classList.add('hidden');
+
+      if (!apiKey) {
+        document.getElementById('evalMissingKey').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('evalLoading').classList.remove('hidden');
+
+      const evalPrompt = `Kamu adalah tutor matematika UTBK (PK/PM) yang lugas, objektif, dan membantu.
+Evaluasi hasil latihan siswa berikut dalam bahasa Indonesia yang ringkas, jelas, dan langsung ke inti.
+Gunakan **tebal** untuk sorotan penting dan LaTeX ($...$) untuk ekspresi matematika.
+
+DATA SESI:
+- Paket: ${session.deck.title}
+- Cakupan: ${session.deck.scope || '-'}
+- Skor: ${summary.correct} benar, ${summary.wrong} salah, ${summary.skipped} dilewati, ${summary.flagged} ragu (Akurasi ${summary.accuracy}%)
+- Rincian per soal:
+${JSON.stringify(summary.records, null, 2)}
+
+FORMAT OUTPUT (Markdown bersih):
+## Ringkasan Performa
+(1 paragraf singkat menilai ketelitian dan penguasaan materi.)
+
+## Pola Kesalahan & Topik Lemah
+(Poin-poin spesifik letak kesalahan hitung/tanda/konsep berdasarkan soal yang salah, dilewati, atau ditandai ragu.)
+
+## Saran Konkret Sesi Berikutnya
+(2–3 poin langkah latihan spesifik yang perlu difokuskan berikutnya.)`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: evalPrompt }] }],
+            generationConfig: { temperature: 0.3 },
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Permintaan gagal (HTTP ${res.status}). Periksa kembali API Key atau kuota.`);
+        }
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Gemini tidak mengembalikan teks evaluasi.');
+
+        session.evaluation = { text, model };
+        saveSession();
+        displayEvaluationResult(text, model);
+      } catch (err) {
+        const errEl = document.getElementById('evalError');
+        errEl.textContent = err.message || 'Gagal menghubungi Gemini API.';
+        errEl.classList.remove('hidden');
+      } finally {
+        document.getElementById('evalLoading').classList.add('hidden');
+      }
+    }
+
+    function buildRemedialPrompt() {
+      const summary = collectAttemptSummary();
+      const missed = summary.records.filter((r) => r.status !== 'benar' || r.flagged);
+      const focusBlock =
+        missed.length > 0
+          ? missed
+              .map((m) => `- [${m.status.toUpperCase()}${m.flagged ? '/RAGU' : ''}] ${m.topic}: ${m.question.replace(/\s+/g, ' ')} (Jawaban saya: ${m.userAnswer}, Kunci: ${m.correctAnswer})`)
+              .join('\n')
+          : `Semua soal pada "${session.deck.title}" sudah benar. Buatkan 5 soal variasi baru yang sedikit lebih menantang tetapi tetap pada batasan materi yang sama.`;
+
+      return AI_STUDIO_PROMPT.replace(
+        '[Tempel link YouTube, catatan, atau daftar langkah video di sini, dan sebutkan jumlah soal yang diinginkan]',
+        `Buatkan 5–8 soal remedial baru (tetap ketat pada cakupan "${session.deck.scope || session.deck.title}") yang fokus memperbaiki kelemahan saya berikut:\n${focusBlock}`
+      );
+    }
+
+    function exportResultJson() {
+      const summary = collectAttemptSummary();
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        title: session.deck.title,
+        scope: session.deck.scope,
+        summary: {
+          accuracy: summary.accuracy,
+          correct: summary.correct,
+          wrong: summary.wrong,
+          skipped: summary.skipped,
+          flagged: summary.flagged,
+          total: summary.total,
+        },
+        records: summary.records,
+        evaluation: session.evaluation,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hasil-latihan-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('File hasil JSON berhasil diunduh.', 'ok');
+    }
+
+    function retryMissedQuestions() {
+      const missedQuestions = session.deck.questions.filter((q, idx) => {
+        const it = session.items[idx];
+        return !it.checked || it.selectedIndex !== q.answerIndex;
+      });
+      if (missedQuestions.length === 0) return;
+
+      const remedialDeck = {
+        title: `Ulangi Salah/Lewat — ${session.deck.title}`,
+        scope: session.deck.scope,
+        questions: missedQuestions,
+      };
+      startNewSession(remedialDeck);
+      showToast(`Memulai ulang ${missedQuestions.length} soal yang salah/dilewati.`, 'info');
+    }
+
+    // =========================================================================
+    // Initialization & Event Bindings
+    // =========================================================================
+    function init() {
+      document.getElementById('setupPromptPreview').textContent = AI_STUDIO_PROMPT;
+
+      // Restore API Key & Model
+      document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE.API_KEY) || '';
+      document.getElementById('modelInput').value = localStorage.getItem(STORAGE.MODEL) || 'gemini-flash-lite-latest';
+
+      // Toast close
+      document.getElementById('btnCloseToast').addEventListener('click', () => {
+        document.getElementById('toastBar').classList.add('hidden');
+      });
+
+      // Stage 1: Copy prompt
+      document.getElementById('btnCopySetupPrompt').addEventListener('click', () => {
+        copyToClipboard(AI_STUDIO_PROMPT);
+        showToast('Prompt AI Studio (format tebal + tanda kurung) disalin.', 'ok');
+      });
+
+      // Stage 1: Resume / Reset saved session
+      document.getElementById('btnResumeSession').addEventListener('click', () => {
+        if (!session) return;
+        if (session.phase === 'results') {
+          openResultsStage();
+        } else {
+          showStage('quiz');
+          renderQuizView();
+        }
+      });
+      document.getElementById('btnResetFromBanner').addEventListener('click', () => {
+        clearSavedSession();
+        updateSetupUI();
+        showToast('Sesi tersimpan telah direset.', 'info');
+      });
+
+      // Stage 1: Toggle file vs paste
+      let pasteMode = false;
+      document.getElementById('btnTogglePasteMode').addEventListener('click', (e) => {
+        pasteMode = !pasteMode;
+        document.getElementById('dropZone').classList.toggle('hidden', pasteMode);
+        document.getElementById('pasteZone').classList.toggle('hidden', !pasteMode);
+        e.target.textContent = pasteMode ? 'Unggah file .json' : 'Tempel JSON langsung';
+      });
+
+      // Stage 1: File drag/drop & input
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-accent');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-accent'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-accent');
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => handleIncomingJson(String(ev.target?.result || ''));
+        reader.readAsText(file);
+      });
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => handleIncomingJson(String(ev.target?.result || ''));
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnParsePastedJson').addEventListener('click', () => {
+        handleIncomingJson(document.getElementById('rawJsonInput').value);
+      });
+      document.getElementById('btnLoadSampleDeck').addEventListener('click', () => {
+        handleIncomingJson(structuredClone(SAMPLE_DECK));
+      });
+      document.getElementById('btnClearLoadedDeck').addEventListener('click', () => {
+        stagedDeck = null;
+        document.getElementById('rawJsonInput').value = '';
+        updateSetupUI();
+      });
+
+      // Stage 1: API Key & Model persistence
+      document.getElementById('apiKeyInput').addEventListener('input', (e) => {
+        localStorage.setItem(STORAGE.API_KEY, e.target.value.trim());
+      });
+      document.getElementById('modelInput').addEventListener('input', (e) => {
+        localStorage.setItem(STORAGE.MODEL, e.target.value.trim() || 'gemini-flash-lite-latest');
+      });
+      document.getElementById('btnToggleKey').addEventListener('click', (e) => {
+        const inp = document.getElementById('apiKeyInput');
+        const isPass = inp.type === 'password';
+        inp.type = isPass ? 'text' : 'password';
+        e.target.textContent = isPass ? 'Sembunyikan' : 'Lihat';
+      });
+      document.getElementById('btnClearKey').addEventListener('click', () => {
+        document.getElementById('apiKeyInput').value = '';
+        localStorage.removeItem(STORAGE.API_KEY);
+        showToast('API Key dihapus dari browser.', 'info');
+      });
+
+      // Stage 1: Start Quiz
+      document.getElementById('btnStartQuiz').addEventListener('click', () => {
+        if (!stagedDeck) return;
+        startNewSession(stagedDeck);
+      });
+
+      // Stage 2: Top bar & utility controls
+      document.getElementById('btnToggleMap').addEventListener('click', () => {
+        document.getElementById('questionMapPanel').classList.toggle('hidden');
+      });
+      document.getElementById('btnGoSetup').addEventListener('click', () => {
+        showStage('setup');
+        updateSetupUI();
+      });
+      document.getElementById('btnQuizHint').addEventListener('click', handleQuizHint);
+      document.getElementById('btnQuizFlag').addEventListener('click', () => {
+        const item = session.items[session.index];
+        item.flagged = !item.flagged;
+        saveSession();
+        renderQuizView();
+      });
+      document.getElementById('btnQuizScratch').addEventListener('click', () => {
+        document.getElementById('scratchpadPanel').classList.toggle('hidden');
+      });
+      document.getElementById('scratchpadInput').addEventListener('input', (e) => {
+        if (!session) return;
+        session.items[session.index].scratchpad = e.target.value;
+        saveSession();
+      });
+      document.getElementById('btnClearScratch').addEventListener('click', () => {
+        if (!session) return;
+        session.items[session.index].scratchpad = '';
+        document.getElementById('scratchpadInput').value = '';
+        saveSession();
+      });
+      document.getElementById('btnQuizAskAI').addEventListener('click', () => {
+        const panel = document.getElementById('askAiPanel');
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {
+          renderAskAiMessages();
+        }
+      });
+      document.getElementById('btnSaveAskAiKey').addEventListener('click', () => {
+        const key = document.getElementById('askAiKeyInput').value.trim();
+        if (!key) {
+          showToast('API Key tidak boleh kosong.', 'err');
+          return;
+        }
+        document.getElementById('apiKeyInput').value = key;
+        localStorage.setItem(STORAGE.API_KEY, key);
+        document.getElementById('askAiMissingKey').classList.add('hidden');
+        showToast('API Key tersimpan. Kamu bisa langsung bertanya.', 'ok');
+      });
+      document.getElementById('btnClearAiChat').addEventListener('click', () => {
+        if (!session) return;
+        session.items[session.index].aiChat = [];
+        saveSession();
+        renderAskAiMessages();
+      });
+      document.querySelectorAll('.quick-ai-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sendAskAiQuestion(btn.dataset.quickPrompt);
+        });
+      });
+      document.getElementById('askAiForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('askAiInput');
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = '';
+        sendAskAiQuestion(val);
+      });
+
+      document.getElementById('btnQuizSkip').addEventListener('click', handleQuizSkip);
+      document.getElementById('btnQuizPrimary').addEventListener('click', handleQuizPrimary);
+
+      // Stage 3: Controls
+      document.getElementById('btnReloadEval').addEventListener('click', () => {
+        session.evaluation = null;
+        saveSession();
+        runGeminiEvaluation(collectAttemptSummary());
+      });
+      document.getElementById('btnRunInlineEval').addEventListener('click', () => {
+        const key = document.getElementById('inlineApiKeyInput').value.trim();
+        if (!key) {
+          showToast('Masukkan API Key terlebih dahulu.', 'err');
+          return;
+        }
+        document.getElementById('apiKeyInput').value = key;
+        localStorage.setItem(STORAGE.API_KEY, key);
+        runGeminiEvaluation(collectAttemptSummary());
+      });
+      document.getElementById('btnCopyRemedialPrompt').addEventListener('click', () => {
+        copyToClipboard(buildRemedialPrompt());
+        showToast('Prompt remedial disalin untuk Google AI Studio.', 'ok');
+      });
+      document.getElementById('btnRetryMissed').addEventListener('click', retryMissedQuestions);
+      document.getElementById('btnExportResultJson').addEventListener('click', exportResultJson);
+
+      const handleFullReset = () => {
+        clearSavedSession();
+        stagedDeck = null;
+        document.getElementById('rawJsonInput').value = '';
+        showStage('setup');
+        updateSetupUI();
+        showToast('Sesi direset. Silakan muat soal baru.', 'info');
+      };
+      document.getElementById('btnResetAndNew').addEventListener('click', handleFullReset);
+      document.getElementById('btnResetSessionTop').addEventListener('click', handleFullReset);
+
+      // Review filters
+      document.querySelectorAll('.review-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          reviewFilter = btn.dataset.filter;
+          renderReviewAccordion();
+        });
+      });
+
+      // Keyboard shortcuts in Stage 2
+      window.addEventListener('keydown', (e) => {
+        if (!session || document.getElementById('stageQuiz').classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const key = e.key.toLowerCase();
+        const q = session.deck.questions[session.index];
+        const item = session.items[session.index];
+
+        if (!item.checked) {
+          const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+          if (key in map && map[key] < q.options.length) {
+            item.selectedIndex = map[key];
+            item.skipped = false;
+            saveSession();
+            renderQuizView();
+            return;
+          }
+        }
+
+        if (key === 'h') {
+          e.preventDefault();
+          handleQuizHint();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          handleQuizPrimary();
+        }
+      });
+
+      // Auto-restore saved session on load
+      const restored = loadSavedSession();
+      if (restored) {
+        session = restored;
+        if (session.phase === 'quiz') {
+          showStage('quiz');
+          renderQuizView();
+          return;
+        }
+        if (session.phase === 'results') {
+          openResultsStage();
+          return;
+        }
+      }
+
+      updateSetupUI();
+      showStage('setup');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
