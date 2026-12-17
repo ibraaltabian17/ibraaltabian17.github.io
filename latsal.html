@@ -415,13 +415,6 @@
             >
               Coret-coretan
             </button>
-            <button
-              id="btnQuizAskAI"
-              type="button"
-              class="px-3 py-1.5 rounded-md border border-line bg-surface hover:bg-paper text-xs font-medium text-accent hover:border-accent/50 transition-colors cursor-pointer"
-            >
-              Tanya AI
-            </button>
           </div>
 
           <div class="flex items-center gap-2">
@@ -461,16 +454,68 @@
         ></textarea>
       </section>
 
-      <!-- Inline "Tanya AI" Panel -->
-      <section id="askAiPanel" class="hidden bg-surface border border-line rounded-lg p-5 space-y-4">
-        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
-          <div>
-            <h2 class="text-xs sm:text-sm font-semibold text-ink">Tanya AI tentang Soal Ini</h2>
-            <p class="text-[11px] text-muted">Konteks soal, pilihan, dan langkah pembahasan otomatis disertakan.</p>
-          </div>
-          <button id="btnClearAiChat" type="button" class="text-[11px] font-mono text-muted hover:text-err cursor-pointer">Hapus chat</button>
+      <!-- Step-by-Step Explanation (Sainsin-style) -->
+      <section id="quizExplanation" class="hidden bg-surface border border-line rounded-lg p-5 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-line">
+          <h2 class="text-sm font-semibold text-ink">Pembahasan Bertahap</h2>
+          <span id="quizVerdict" class="font-mono text-xs font-medium"></span>
         </div>
 
+        <ol id="quizStepsList" class="space-y-3.5"></ol>
+
+        <div id="quizFinalAnswer" class="pt-3 border-t border-line text-sm font-medium text-ink"></div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button (FAB) for Tanya AI Sidebar -->
+    <button
+      id="btnAskAiFab"
+      type="button"
+      aria-label="Buka Sidebar Tanya AI"
+      class="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-accent hover:bg-[#1E3A8A] text-white text-xs sm:text-sm font-medium shadow-md border border-accent transition-all cursor-pointer"
+    >
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Tanya AI</span>
+    </button>
+
+    <!-- Sidebar Backdrop -->
+    <div
+      id="askAiBackdrop"
+      class="hidden fixed inset-0 z-30 bg-ink/25 transition-opacity"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Slide-over "Tanya AI" Sidebar -->
+    <aside
+      id="askAiSidebar"
+      aria-label="Sidebar Tanya AI"
+      class="fixed inset-y-0 right-0 z-40 w-full sm:w-[410px] md:w-[440px] bg-surface border-l border-line flex flex-col translate-x-full transition-transform duration-200 ease-out shadow-xl"
+    >
+      <!-- Sidebar Header -->
+      <div class="px-5 py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 class="text-sm font-semibold text-ink">Tanya AI tentang Soal Ini</h2>
+          <p class="text-[11px] text-muted mt-0.5">Konteks soal, pilihan, dan pembahasan otomatis disertakan.</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="btnClearAiChat" type="button" class="text-[11px] font-mono text-muted hover:text-err cursor-pointer">
+            Hapus
+          </button>
+          <button
+            id="btnCloseAskAi"
+            type="button"
+            aria-label="Tutup Sidebar Tanya AI"
+            class="w-7 h-7 rounded-md border border-line bg-paper hover:bg-surface text-muted hover:text-ink font-mono text-xs flex items-center justify-center cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar Body (Scrollable) -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
         <!-- Inline API Key prompt if missing -->
         <div id="askAiMissingKey" class="hidden space-y-2.5 bg-paper border border-line rounded-md p-3.5">
           <p class="text-xs text-muted">API Key belum diisi. Tempel Google AI Studio API Key di sini tanpa meninggalkan soal:</p>
@@ -492,57 +537,50 @@
         </div>
 
         <!-- Quick Prompts -->
-        <div class="flex flex-wrap gap-2">
-          <button type="button" data-quick-prompt="Jelaskan langkah yang membingungkan dari soal ini dengan bahasa sederhana." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-quick-prompt="Jelaskan langkah yang membingungkan dari soal ini dengan bahasa sederhana." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer text-left">
             Jelaskan langkah yang membingungkan
           </button>
-          <button type="button" data-quick-prompt="Beri analogi sederhana agar konsep soal ini mudah dibayangkan." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+          <button type="button" data-quick-prompt="Beri analogi sederhana agar konsep soal ini mudah dibayangkan." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer text-left">
             Beri analogi sederhana
           </button>
-          <button type="button" data-quick-prompt="Kenapa jawabanku salah? Tunjukkan titik selipnya secara spesifik." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer">
+          <button type="button" data-quick-prompt="Kenapa jawabanku salah? Tunjukkan titik selipnya secara spesifik." class="quick-ai-btn px-2.5 py-1.5 rounded-md border border-line bg-paper hover:border-accent/50 text-xs text-ink transition-colors cursor-pointer text-left">
             Kenapa jawabanku salah?
           </button>
         </div>
 
         <!-- Chat History -->
-        <div id="askAiMessages" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+        <div id="askAiMessages" class="space-y-3"></div>
 
-        <!-- Loading indicator -->
-        <div id="askAiLoading" class="hidden text-xs text-muted flex items-center gap-2">
-          <span class="inline-block w-3 h-3 rounded-full border-2 border-line border-t-accent animate-spin"></span>
-          <span>Menyusun penjelasan...</span>
-        </div>
-
-        <!-- Custom Question Input -->
-        <form id="askAiForm" class="flex gap-2">
-          <input
-            id="askAiInput"
-            type="text"
-            placeholder="Tulis pertanyaan spesifik tentang langkah hitungan..."
-            class="flex-1 min-w-0 rounded-md border border-line bg-paper px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
-          />
-          <button
-            id="btnSendAskAi"
-            type="submit"
-            class="px-4 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] disabled:opacity-40 text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
-          >
-            Kirim
+        <!-- Loading / Auto-Retry Countdown -->
+        <div id="askAiLoading" class="hidden rounded-md border border-line bg-paper px-3.5 py-2.5 text-xs text-muted flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="inline-block w-3 h-3 rounded-full border-2 border-line border-t-accent animate-spin shrink-0"></span>
+            <span id="askAiLoadingText" class="truncate">Menyusun penjelasan...</span>
+          </div>
+          <button id="btnCancelAskAi" type="button" class="text-[11px] font-mono text-muted hover:text-err shrink-0 cursor-pointer">
+            Batalkan
           </button>
-        </form>
-      </section>
-
-      <!-- Step-by-Step Explanation (Sainsin-style) -->
-      <section id="quizExplanation" class="hidden bg-surface border border-line rounded-lg p-5 sm:p-8 space-y-5">
-        <div class="flex items-center justify-between gap-3 pb-3 border-b border-line">
-          <h2 class="text-sm font-semibold text-ink">Pembahasan Bertahap</h2>
-          <span id="quizVerdict" class="font-mono text-xs font-medium"></span>
         </div>
+      </div>
 
-        <ol id="quizStepsList" class="space-y-3.5"></ol>
-
-        <div id="quizFinalAnswer" class="pt-3 border-t border-line text-sm font-medium text-ink"></div>
-      </section>
-    </main>
+      <!-- Sidebar Footer Input -->
+      <form id="askAiForm" class="p-4 border-t border-line bg-surface flex gap-2 shrink-0">
+        <input
+          id="askAiInput"
+          type="text"
+          placeholder="Tulis pertanyaan spesifik tentang langkah hitungan..."
+          class="flex-1 min-w-0 rounded-md border border-line bg-paper px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-accent"
+        />
+        <button
+          id="btnSendAskAi"
+          type="submit"
+          class="px-4 py-2 rounded-md bg-accent hover:bg-[#1E3A8A] disabled:opacity-40 text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
+        >
+          Kirim
+        </button>
+      </form>
+    </aside>
   </div>
 
   <!-- ======================================================================= -->
@@ -606,9 +644,14 @@
       </div>
 
       <!-- Loading -->
-      <div id="evalLoading" class="hidden py-4 text-sm text-muted flex items-center gap-2.5">
-        <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-line border-t-accent animate-spin"></span>
-        <span>Menganalisis pola kesalahan dan menyusun saran belajar...</span>
+      <div id="evalLoading" class="hidden py-3 px-3.5 rounded-md border border-line bg-paper text-xs sm:text-sm text-muted flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-line border-t-accent animate-spin shrink-0"></span>
+          <span id="evalLoadingText">Menganalisis pola kesalahan dan menyusun saran belajar...</span>
+        </div>
+        <button id="btnCancelEval" type="button" class="text-xs font-mono text-muted hover:text-err shrink-0 cursor-pointer">
+          Batalkan
+        </button>
       </div>
 
       <!-- Missing API Key -->
@@ -931,27 +974,53 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
     }
 
     /**
-     * Renders Markdown (**bold**, lists, code) while protecting LaTeX ($...$, $$...$$)
-     * from being mangled by Marked.js.
+     * Renders Markdown (**bold**, lists, code) while protecting LaTeX ($...$, $$...$$, \(...\), \[...\])
+     * from being mangled by Marked.js, and auto-rescues unwrapped LaTeX commands like \frac or \times.
      */
     function mdToSafeHtml(rawText, inlineOnly = false) {
-      const text = String(rawText || '');
+      let text = String(rawText || '');
       const mathTokens = [];
 
-      // Protect display math $$...$$ and inline math $...$
-      const protectedText = text.replace(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g, (match) => {
+      const stashMath = (expr) => {
         const id = mathTokens.length;
-        mathTokens.push(match);
+        mathTokens.push(expr);
         return `@@MATH_TOKEN_${id}@@`;
+      };
+
+      // 1. Protect already-delimited math: $$...$$, \[...\], $...$, \(...\)
+      text = text.replace(
+        /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([\s\S]+?\\\))/g,
+        (match) => stashMath(match)
+      );
+
+      // 2. Rescue bolded raw LaTeX (e.g. **-\frac{1}{7}** or **14 \times \left(-\frac{1}{7}\right)**)
+      const latexCmdPattern = /\\(?:frac|times|div|sqrt|left|right|cdot|pm|leq|geq|neq|approx|infty)/;
+      text = text.replace(/\*\*([^*\n]+)\*\*/g, (full, inner) => {
+        if (latexCmdPattern.test(inner)) {
+          return `**${stashMath(`$${inner.trim()}$`)}**`;
+        }
+        return full;
       });
+
+      // 3. Rescue bare \frac{...}{...} and \sqrt{...} outside $...$
+      text = text.replace(
+        /(?:[-+]\s*)?\\(?:frac\{[^{}]*\}\{[^{}]*\}|sqrt\{[^{}]*\})/g,
+        (match) => stashMath(`$${match.trim()}$`)
+      );
+
+      // 4. Rescue bare numeric \times / \div / \cdot expressions (e.g. -2 \times 50)
+      text = text.replace(
+        /(?:[-+]?\d[\d.,]*\s*)\\(?:times|div|cdot)\s*[-+]?\d[\d.,]*/g,
+        (match) => stashMath(`$${match.trim()}$`)
+      );
 
       let html = '';
       if (typeof window.marked !== 'undefined') {
         html = inlineOnly
-          ? window.marked.parseInline(protectedText, { breaks: true })
-          : window.marked.parse(protectedText, { breaks: true });
+          ? window.marked.parseInline(text, { breaks: true })
+          : window.marked.parse(text, { breaks: true });
       } else {
-        html = escapeHtml(protectedText).replace(/\n/g, '<br/>');
+        html = escapeHtml(text).replace(/\n/g, '<br/>');
       }
 
       // Restore LaTeX tokens
@@ -1009,6 +1078,122 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
 
     function getModel() {
       return (document.getElementById('modelInput').value || localStorage.getItem(STORAGE.MODEL) || 'gemini-flash-lite-latest').trim() || 'gemini-flash-lite-latest';
+    }
+
+    /**
+     * Sleep helper that supports AbortSignal and optional per-second countdown callback.
+     */
+    function waitWithCountdown(totalMs, signal, onTick) {
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(new DOMException('Dibatalkan oleh pengguna.', 'AbortError'));
+          return;
+        }
+        let remainingSec = Math.max(1, Math.ceil(totalMs / 1000));
+        if (onTick) onTick(remainingSec);
+
+        const interval = setInterval(() => {
+          remainingSec -= 1;
+          if (remainingSec > 0 && onTick) onTick(remainingSec);
+        }, 1000);
+
+        const timeout = setTimeout(() => {
+          clearInterval(interval);
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        }, totalMs);
+
+        const onAbort = () => {
+          clearInterval(interval);
+          clearTimeout(timeout);
+          reject(new DOMException('Dibatalkan oleh pengguna.', 'AbortError'));
+        };
+
+        signal?.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+
+    /**
+     * Calls Gemini generateContent with automatic retry & countdown on 503/429/5xx/network errors,
+     * and safely joins all non-thought text parts to prevent incomplete output.
+     */
+    async function callGeminiWithRetry({ apiKey, model, payload, onStatus, signal }) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const retryDelaysMs = [2500, 5000, 10000, 15000];
+      const maxAttempts = retryDelaysMs.length + 1;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (signal?.aborted) {
+          throw new DOMException('Dibatalkan oleh pengguna.', 'AbortError');
+        }
+
+        try {
+          if (attempt > 1 && onStatus) {
+            onStatus(`Menghubungi ulang Gemini (percobaan ${attempt}/${maxAttempts})...`);
+          }
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal,
+          });
+
+          if (!res.ok) {
+            const retryable = [429, 500, 502, 503, 504].includes(res.status);
+            if (retryable && attempt < maxAttempts) {
+              const waitMs = retryDelaysMs[attempt - 1];
+              const reason =
+                res.status === 503
+                  ? 'Server Gemini sedang sibuk (503)'
+                  : res.status === 429
+                  ? 'Batas permintaan tercapai (429)'
+                  : `Gangguan server Gemini (${res.status})`;
+
+              await waitWithCountdown(waitMs, signal, (sec) => {
+                if (onStatus) {
+                  onStatus(`${reason}. Menunggu ${sec} detik sebelum coba ulang (${attempt}/${maxAttempts - 1})...`);
+                }
+              });
+              continue;
+            }
+            throw new Error(`Permintaan gagal (HTTP ${res.status}). Periksa API Key, kuota, atau coba lagi sebentar lagi.`);
+          }
+
+          const data = await res.json();
+          const candidate = data?.candidates?.[0];
+          const parts = candidate?.content?.parts || [];
+          const fullText = parts
+            .filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text)
+            .join('')
+            .trim();
+
+          if (!fullText) {
+            throw new Error('Gemini tidak mengembalikan teks jawaban.');
+          }
+
+          return {
+            text: fullText,
+            finishReason: candidate?.finishReason || 'STOP',
+          };
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+
+          // Network / fetch failure -> retry if attempts remain
+          const isNetworkErr = err instanceof TypeError;
+          if (isNetworkErr && attempt < maxAttempts) {
+            const waitMs = retryDelaysMs[attempt - 1];
+            await waitWithCountdown(waitMs, signal, (sec) => {
+              if (onStatus) {
+                onStatus(`Koneksi terganggu. Mencoba ulang dalam ${sec} detik (${attempt}/${maxAttempts - 1})...`);
+              }
+            });
+            continue;
+          }
+          throw err;
+        }
+      }
     }
 
     /**
@@ -1212,11 +1397,40 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
       document.getElementById('stageQuiz').classList.toggle('hidden', stage !== 'quiz');
       document.getElementById('stageResults').classList.toggle('hidden', stage !== 'results');
 
+      if (stage !== 'quiz') {
+        closeAskAiSidebar();
+      }
+
       if (session && (stage === 'quiz' || stage === 'results')) {
         session.phase = stage;
         saveSession();
       }
       window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // Stage 2: Ask AI Sidebar Drawer Controls
+    // =========================================================================
+    let askAiOpen = false;
+    let askAiAbortCtrl = null;
+    let evalAbortCtrl = null;
+
+    function openAskAiSidebar() {
+      askAiOpen = true;
+      document.getElementById('askAiSidebar').classList.remove('translate-x-full');
+      document.getElementById('askAiBackdrop').classList.remove('hidden');
+      document.getElementById('btnAskAiFab').classList.add('hidden');
+      renderAskAiMessages();
+    }
+
+    function closeAskAiSidebar() {
+      askAiOpen = false;
+      const sidebar = document.getElementById('askAiSidebar');
+      const backdrop = document.getElementById('askAiBackdrop');
+      const fab = document.getElementById('btnAskAiFab');
+      if (sidebar) sidebar.classList.add('translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+      if (fab) fab.classList.remove('hidden');
     }
 
     function updateSetupUI() {
@@ -1329,7 +1543,7 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
       }
 
       container.innerHTML = item.aiChat
-        .map((msg) => {
+        .map((msg, msgIdx) => {
           if (msg.role === 'user') {
             return `
               <div class="rounded-md bg-paper border border-line px-3.5 py-2.5 text-xs sm:text-sm text-ink">
@@ -1338,17 +1552,53 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
               </div>
             `;
           }
+          const isErr = Boolean(msg.isError);
+          const isTruncated = Boolean(msg.truncated);
           return `
-            <div class="rounded-md bg-surface border border-accent/25 px-3.5 py-3 text-xs sm:text-sm text-ink">
-              <div class="font-mono text-[10px] uppercase tracking-wider text-accent mb-1">Tutor AI</div>
+            <div class="rounded-md bg-surface border ${isErr ? 'border-err/40' : 'border-accent/25'} px-3.5 py-3 text-xs sm:text-sm text-ink space-y-2">
+              <div class="font-mono text-[10px] uppercase tracking-wider ${isErr ? 'text-err' : 'text-accent'}">Tutor AI</div>
               <div class="wb-prose">${mdToSafeHtml(msg.text)}</div>
+              ${
+                isTruncated
+                  ? `<button type="button" data-continue-idx="${msgIdx}" class="btn-continue-ai text-xs font-medium text-accent hover:underline underline-offset-4 cursor-pointer">Lanjutkan jawaban yang terpotong →</button>`
+                  : ''
+              }
+              ${
+                isErr && msg.retryPrompt
+                  ? `<button type="button" data-retry-idx="${msgIdx}" class="btn-retry-ai text-xs font-medium text-accent hover:underline underline-offset-4 cursor-pointer">Coba kirim ulang ↻</button>`
+                  : ''
+              }
             </div>
           `;
         })
         .join('');
 
+      // Bind inline Retry / Continue actions
+      container.querySelectorAll('.btn-retry-ai').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.retryIdx);
+          const failedMsg = item.aiChat[idx];
+          if (!failedMsg?.retryPrompt) return;
+          const promptToRetry = failedMsg.retryPrompt;
+          // Remove failed error bubble and duplicate last user bubble if same
+          item.aiChat.splice(idx, 1);
+          if (item.aiChat.length > 0 && item.aiChat[item.aiChat.length - 1].role === 'user' && item.aiChat[item.aiChat.length - 1].text === promptToRetry) {
+            item.aiChat.pop();
+          }
+          saveSession();
+          sendAskAiQuestion(promptToRetry);
+        });
+      });
+
+      container.querySelectorAll('.btn-continue-ai').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sendAskAiQuestion('Lanjutkan penjelasan sebelumnya yang sempat terpotong sampai selesai.');
+        });
+      });
+
       renderMath(container);
-      container.scrollTop = container.scrollHeight;
+      const scrollHost = container.parentElement;
+      if (scrollHost) scrollHost.scrollTop = scrollHost.scrollHeight;
     }
 
     function renderQuizView() {
@@ -1558,6 +1808,11 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
         return;
       }
 
+      if (askAiAbortCtrl) {
+        askAiAbortCtrl.abort();
+      }
+      askAiAbortCtrl = new AbortController();
+
       const q = session.deck.questions[session.index];
       const item = session.items[session.index];
       const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -1567,7 +1822,9 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
       renderAskAiMessages();
 
       const loadingEl = document.getElementById('askAiLoading');
+      const loadingTextEl = document.getElementById('askAiLoadingText');
       const sendBtn = document.getElementById('btnSendAskAi');
+      loadingTextEl.textContent = 'Menyusun penjelasan...';
       loadingEl.classList.remove('hidden');
       sendBtn.disabled = true;
 
@@ -1577,8 +1834,12 @@ MATERI / CATATAN / LINK YOUTUBE SAYA:
           : 'Belum memilih jawaban';
 
       const systemContext = `Kamu adalah tutor matematika UTBK (PK/PM) yang sabar, ringkas, dan langsung ke inti.
-Jawab pertanyaan siswa dalam bahasa Indonesia yang jelas.
-WAJIB gunakan **tebal (**...**)** untuk angka/operasi kunci dan **tanda kurung (...)** untuk menjelaskan alasan/cara pengerjaan langkahnya, serta LaTeX ($...$) untuk simbol matematika.
+Jawab pertanyaan siswa dalam bahasa Indonesia yang jelas dan selesaikan setiap kalimat secara tuntas.
+
+ATURAN FORMAT MATEMATIKA (WAJIB):
+- SETIAP ekspresi atau perintah LaTeX (seperti \\frac, \\times, \\div, \\left, \\right, \\sqrt, pangkat) WAJIB diapit tanda dolar tunggal $...$ (inline) atau $$...$$ (blok).
+- DILARANG menulis perintah LaTeX mentah di luar tanda dolar (SALAH: **-\\frac{1}{7}**, BENAR: $-\\frac{1}{7}$).
+- Gunakan **tebal** untuk sorotan kata/angka biasa dan (tanda kurung) untuk menjelaskan alasan langkahnya.
 
 KONTEKS SOAL SAAT INI:
 - Topik: ${q.topic}
@@ -1592,40 +1853,55 @@ KONTEKS SOAL SAAT INI:
 Aturan: Jika siswa belum memeriksa jawaban dan tidak meminta bocoran, bimbing pelan-pelan. Jika sudah memeriksa jawaban, jelaskan langsung titik kesalahannya.`;
 
       const model = getModel();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const historyContents = item.aiChat
+        .filter((m) => !m.isError)
+        .map((m) => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }],
+        }));
 
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        const result = await callGeminiWithRetry({
+          apiKey,
+          model,
+          signal: askAiAbortCtrl.signal,
+          onStatus: (statusMsg) => {
+            loadingTextEl.textContent = statusMsg;
+          },
+          payload: {
             systemInstruction: { parts: [{ text: systemContext }] },
-            contents: item.aiChat.map((m) => ({
-              role: m.role === 'user' ? 'user' : 'model',
-              parts: [{ text: m.text }],
-            })),
-            generationConfig: { temperature: 0.35 },
-          }),
+            contents: historyContents,
+            generationConfig: {
+              temperature: 0.35,
+              maxOutputTokens: 2048,
+            },
+          },
         });
 
-        if (!res.ok) {
-          throw new Error(`Permintaan gagal (HTTP ${res.status}). Periksa API Key atau kuota.`);
-        }
-
-        const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!reply) throw new Error('Gemini tidak mengembalikan jawaban.');
-
-        item.aiChat.push({ role: 'model', text: reply });
+        item.aiChat.push({
+          role: 'model',
+          text: result.text,
+          truncated: result.finishReason === 'MAX_TOKENS',
+        });
         saveSession();
         renderAskAiMessages();
       } catch (err) {
-        item.aiChat.push({ role: 'model', text: `**Gagal menghubungi Gemini:** ${err.message}` });
-        saveSession();
-        renderAskAiMessages();
+        if (err?.name === 'AbortError') {
+          showToast('Permintaan ke AI dibatalkan.', 'info');
+        } else {
+          item.aiChat.push({
+            role: 'model',
+            text: `**Gagal menghubungi Gemini:** ${err.message}`,
+            isError: true,
+            retryPrompt: text,
+          });
+          saveSession();
+          renderAskAiMessages();
+        }
       } finally {
         loadingEl.classList.add('hidden');
         sendBtn.disabled = false;
+        askAiAbortCtrl = null;
       }
     }
 
@@ -1792,11 +2068,18 @@ Aturan: Jika siswa belum memeriksa jawaban dan tidak meminta bocoran, bimbing pe
         return;
       }
 
+      if (evalAbortCtrl) {
+        evalAbortCtrl.abort();
+      }
+      evalAbortCtrl = new AbortController();
+
+      const loadingTextEl = document.getElementById('evalLoadingText');
+      loadingTextEl.textContent = 'Menganalisis pola kesalahan dan menyusun saran belajar...';
       document.getElementById('evalLoading').classList.remove('hidden');
 
       const evalPrompt = `Kamu adalah tutor matematika UTBK (PK/PM) yang lugas, objektif, dan membantu.
 Evaluasi hasil latihan siswa berikut dalam bahasa Indonesia yang ringkas, jelas, dan langsung ke inti.
-Gunakan **tebal** untuk sorotan penting dan LaTeX ($...$) untuk ekspresi matematika.
+Gunakan **tebal** untuk sorotan penting dan selalu apit perintah LaTeX (seperti \\frac, \\times, pangkat) dengan $...$ agar terender rapi.
 
 DATA SESI:
 - Paket: ${session.deck.title}
@@ -1815,35 +2098,39 @@ FORMAT OUTPUT (Markdown bersih):
 ## Saran Konkret Sesi Berikutnya
 (2–3 poin langkah latihan spesifik yang perlu difokuskan berikutnya.)`;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        const result = await callGeminiWithRetry({
+          apiKey,
+          model,
+          signal: evalAbortCtrl.signal,
+          onStatus: (statusMsg) => {
+            loadingTextEl.textContent = statusMsg;
+          },
+          payload: {
             contents: [{ role: 'user', parts: [{ text: evalPrompt }] }],
-            generationConfig: { temperature: 0.3 },
-          }),
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 4096,
+            },
+          },
         });
 
-        if (!res.ok) {
-          throw new Error(`Permintaan gagal (HTTP ${res.status}). Periksa kembali API Key atau kuota.`);
-        }
-
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error('Gemini tidak mengembalikan teks evaluasi.');
-
-        session.evaluation = { text, model };
+        session.evaluation = { text: result.text, model };
         saveSession();
-        displayEvaluationResult(text, model);
+        displayEvaluationResult(result.text, model);
       } catch (err) {
-        const errEl = document.getElementById('evalError');
-        errEl.textContent = err.message || 'Gagal menghubungi Gemini API.';
-        errEl.classList.remove('hidden');
+        if (err?.name === 'AbortError') {
+          const errEl = document.getElementById('evalError');
+          errEl.textContent = 'Evaluasi dibatalkan. Klik "Muat Ulang Evaluasi" jika ingin mencoba lagi.';
+          errEl.classList.remove('hidden');
+        } else {
+          const errEl = document.getElementById('evalError');
+          errEl.textContent = err.message || 'Gagal menghubungi Gemini API.';
+          errEl.classList.remove('hidden');
+        }
       } finally {
         document.getElementById('evalLoading').classList.add('hidden');
+        evalAbortCtrl = null;
       }
     }
 
@@ -2047,13 +2334,15 @@ FORMAT OUTPUT (Markdown bersih):
         document.getElementById('scratchpadInput').value = '';
         saveSession();
       });
-      document.getElementById('btnQuizAskAI').addEventListener('click', () => {
-        const panel = document.getElementById('askAiPanel');
-        panel.classList.toggle('hidden');
-        if (!panel.classList.contains('hidden')) {
-          renderAskAiMessages();
-        }
+
+      // Stage 2: Ask AI FAB & Sidebar controls
+      document.getElementById('btnAskAiFab').addEventListener('click', openAskAiSidebar);
+      document.getElementById('btnCloseAskAi').addEventListener('click', closeAskAiSidebar);
+      document.getElementById('askAiBackdrop').addEventListener('click', closeAskAiSidebar);
+      document.getElementById('btnCancelAskAi').addEventListener('click', () => {
+        if (askAiAbortCtrl) askAiAbortCtrl.abort();
       });
+
       document.getElementById('btnSaveAskAiKey').addEventListener('click', () => {
         const key = document.getElementById('askAiKeyInput').value.trim();
         if (!key) {
@@ -2089,6 +2378,9 @@ FORMAT OUTPUT (Markdown bersih):
       document.getElementById('btnQuizPrimary').addEventListener('click', handleQuizPrimary);
 
       // Stage 3: Controls
+      document.getElementById('btnCancelEval').addEventListener('click', () => {
+        if (evalAbortCtrl) evalAbortCtrl.abort();
+      });
       document.getElementById('btnReloadEval').addEventListener('click', () => {
         session.evaluation = null;
         saveSession();
@@ -2132,6 +2424,10 @@ FORMAT OUTPUT (Markdown bersih):
 
       // Keyboard shortcuts in Stage 2
       window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && askAiOpen) {
+          closeAskAiSidebar();
+          return;
+        }
         if (!session || document.getElementById('stageQuiz').classList.contains('hidden')) return;
         const tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
